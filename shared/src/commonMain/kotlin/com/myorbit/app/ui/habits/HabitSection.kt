@@ -53,6 +53,8 @@ fun HabitsSection(
     onRetry: () -> Unit,
     onDismissMessage: () -> Unit,
     onAddHabit: () -> Unit,
+    onLogHabit: (HabitUiItem) -> Unit,
+    onShowHistory: (HabitUiItem) -> Unit,
     onEditHabit: (String) -> Unit,
     onPauseHabit: (String) -> Unit,
     onResumeHabit: (String) -> Unit,
@@ -157,6 +159,8 @@ fun HabitsSection(
                     uiState.filteredHabits.forEach { item ->
                         HabitItemCard(
                             item = item,
+                            onLog = { onLogHabit(item) },
+                            onHistory = { onShowHistory(item) },
                             onEdit = { onEditHabit(item.id) },
                             onPause = { onPauseHabit(item.id) },
                             onResume = { onResumeHabit(item.id) },
@@ -345,6 +349,8 @@ private fun HabitsEmptyCard(
 @Composable
 private fun HabitItemCard(
     item: HabitUiItem,
+    onLog: () -> Unit,
+    onHistory: () -> Unit,
     onEdit: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -482,6 +488,10 @@ private fun HabitItemCard(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                TextButton(onClick = onLog) {
+                    Text(if (item.hasTodayLog) "Update log" else "Log today")
+                }
+                TextButton(onClick = onHistory) { Text("History") }
                 TextButton(onClick = onEdit) { Text("Edit") }
                 when (item.status) {
                     HabitStatus.ACTIVE -> {

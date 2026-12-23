@@ -7,7 +7,10 @@ import com.myorbit.app.ui.habits.model.HabitFilter
 import com.myorbit.app.ui.habits.model.HabitFormFieldErrors
 import com.myorbit.app.ui.habits.model.HabitFormState
 import com.myorbit.app.ui.habits.model.HabitFormValidator
+import com.myorbit.app.ui.habits.model.HabitHistoryDialogState
+import com.myorbit.app.ui.habits.model.HabitLogDialogState
 import com.myorbit.app.ui.habits.model.HabitMessageType
+import com.myorbit.app.ui.habits.model.HabitUiItem
 import com.myorbit.app.ui.habits.model.HabitUiMessage
 import com.myorbit.app.ui.habits.model.HabitUiState
 import com.myorbit.app.ui.habits.model.toUiItem
@@ -57,8 +60,15 @@ class HabitViewModel(
     private val _formState = MutableStateFlow(HabitFormState())
     val formState: StateFlow<HabitFormState> = _formState.asStateFlow()
 
+    private val _logDialogState = MutableStateFlow(HabitLogDialogState())
+    val logDialogState: StateFlow<HabitLogDialogState> = _logDialogState.asStateFlow()
+
+    private val _historyDialogState = MutableStateFlow(HabitHistoryDialogState())
+    val historyDialogState: StateFlow<HabitHistoryDialogState> = _historyDialogState.asStateFlow()
+
     private var observeJob: Job? = null
     private var observationToken: Long = 0L
+    private var historyToken: Long = 0L
     private var nextMessageId: Long = 1L
 
     init {
@@ -318,6 +328,167 @@ class HabitViewModel(
         }
     }
 
+    // ---- Daily Completion Logging & History API (Phase 4.2.4.2) ----
+
+    fun openLogDialog(item: HabitUiItem) {
+        _logDialogState.value = HabitLogDialogState.forHabit(
+            item = item,
+            todayIsoDate = todayDateProvider(),
+        )
+    }
+
+    fun updateLogBoolean(isSuccess: Boolean) {
+        _logDialogState.update { current ->
+            if (!current.isVisible || current.isSaving) current
+            else current.copy(booleanSuccessSelected = isSuccess, submitError = null)
+        }
+    }
+
+    fun updateLogValue(value: String) {
+        _logDialogState.update { current ->
+            if (!current.isVisible || current.isSaving) current
+            else current.copy(valueInput = value, valueError = null, submitError = null)
+        }
+    }
+
+    fun updateLogNote(note: String) {
+        _logDialogState.update { current ->
+            if (!current.isVisible || current.isSaving) current
+            else current.copy(note = note, submitError = null)
+        }
+    }
+
+    fun dismissLogDialog() {
+        if (_logDialogState.value.isSaving) return
+        _logDialogState.value = HabitLogDialogState()
+    }
+
+    fun saveLog() {
+        val snapshot = _logDialogState.value
+        val habit = snapshot.habit ?: return
+        if (!snapshot.isVisible || snapshot.isSaving) return
+
+        val resolvedValue = if (habit.type == HabitType.BOOLEAN) {
+            if (habit.isAvoidance) {
+                // Avoidance boolean: 0.0 = avoided (success), 1.0 = slip logged (not success)
+                if (snapshot.booleanSuccessSelected) 0.0 else 1.0
+            } else {
+                // Positive boolean: 1.0 = completed, 0.0 = not completed
+                if (snapshot.booleanSuccessSelected) 1.0 else 0.0
+            }
+        } else {
+            val parsed = snapshot.valueInput.trim().toDoubleOrNull()
+            when {
+                parsed == null || !parsed.isFinite() -> {
+                    _logDialogState.update { it.copy(valueError = "Enter a valid number.") }
+                    return
+                }
+                parsed < 0.0 -> {
+                    _logDialogState.update { it.copy(valueError = "Value cannot be negative.") }
+                    return
+                }
+                habit.type == HabitType.COUNT && parsed % 1.0 != 0.0 -> {
+                    _logDialogState.update { it.copy(valueError = "Enter a whole number.") }
+                    return
+                }
+                else -> parsed
+            }
+        }
+
+        _logDialogState.update { it.copy(isSaving = true, valueError = null, submitError = null) }
+
+        scope.launch {
+            try {
+                val saved = habitRepository.saveDailyCompletion(
+                    id = idProvider(),
+                    habitId = habit.id,
+                    date = snapshot.date,
+                    value = resolvedValue,
+                    timestamp = nowMillisProvider(),
+                    note = snapshot.note.trim().takeIf { it.isNotEmpty() },
+                )
+                refreshTodayCompletionsForDate(snapshot.date)
+                _logDialogState.value = HabitLogDialogState()
+                val feedback = when {
+                    habit.isAvoidance && saved.isCompleted -> "Logged as avoided today."
+                    habit.isAvoidance -> "Slip logged for today."
+                    saved.isCompleted -> "Completion saved."
+                    else -> "Progress saved."
+                }
+                emitMessage(feedback, HabitMessageType.SUCCESS)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                _logDialogState.update { current ->
+                    current.copy(
+                        isSaving = false,
+                        submitError = error.message ?: "Failed to save completion.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun openHistoryDialog(item: HabitUiItem) {
+        val activeToken = ++historyToken
+        _historyDialogState.value = HabitHistoryDialogState(
+            isVisible = true,
+            isLoading = true,
+            habitId = item.id,
+            habitTitle = item.title,
+            habitType = item.type,
+            isAvoidance = item.isAvoidance,
+            unit = item.unit,
+        )
+        scope.launch {
+            try {
+                val entries = habitRepository.getCompletionHistory(item.id)
+                if (activeToken != historyToken) return@launch
+                _historyDialogState.update { current ->
+                    current.copy(isLoading = false, entries = entries, errorMessage = null)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                if (activeToken != historyToken) return@launch
+                _historyDialogState.update { current ->
+                    current.copy(
+                        isLoading = false,
+                        errorMessage = error.message ?: "Failed to load completion history.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun dismissHistoryDialog() {
+        historyToken++
+        _historyDialogState.value = HabitHistoryDialogState()
+    }
+
+    private suspend fun refreshTodayCompletionsForDate(date: String) {
+        val completionsByHabitId = habitRepository
+            .getCompletionsInRange(
+                habitId = null,
+                startDate = date,
+                endDate = date,
+            )
+            .associateBy { it.habitId }
+
+        _uiState.update { current ->
+            current.copy(
+                habits = current.habits.map { item ->
+                    val completion = completionsByHabitId[item.id]
+                    item.copy(
+                        todayValue = completion?.value,
+                        isCompletedToday = completion?.isCompleted == true,
+                        todayNote = completion?.note,
+                    )
+                },
+            )
+        }
+    }
+
     private fun updateForm(transform: HabitFormState.() -> HabitFormState) {
         _formState.update { current ->
             if (!current.isVisible || current.isSaving) current else current.transform()
@@ -330,6 +501,7 @@ class HabitViewModel(
      */
     fun clear() {
         observationToken++
+        historyToken++
         observeJob?.cancel()
         observeJob = null
         if (ownsScope) {

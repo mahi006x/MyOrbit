@@ -31,9 +31,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.myorbit.app.data.repository.HabitRepository
 import com.myorbit.app.ui.habits.HabitFormDialog
+import com.myorbit.app.ui.habits.HabitHistoryDialog
+import com.myorbit.app.ui.habits.HabitLogDialog
 import com.myorbit.app.ui.habits.HabitViewModel
 import com.myorbit.app.ui.habits.HabitsSection
 import com.myorbit.app.ui.habits.model.HabitFormState
+import com.myorbit.app.ui.habits.model.HabitHistoryDialogState
+import com.myorbit.app.ui.habits.model.HabitLogDialogState
 import com.myorbit.app.ui.habits.model.HabitUiState
 import com.myorbit.app.ui.theme.MyOrbitIcons
 import com.myorbit.app.util.currentTimeMillis
@@ -70,7 +74,33 @@ fun TrackScreen(
         HabitFormState()
     }
 
+    val logDialogState = if (viewModel != null) {
+        val state by viewModel.logDialogState.collectAsState()
+        state
+    } else {
+        HabitLogDialogState()
+    }
+
+    val historyDialogState = if (viewModel != null) {
+        val state by viewModel.historyDialogState.collectAsState()
+        state
+    } else {
+        HabitHistoryDialogState()
+    }
+
     if (viewModel != null) {
+        HabitLogDialog(
+            state = logDialogState,
+            onBooleanSelectionChange = viewModel::updateLogBoolean,
+            onValueChange = viewModel::updateLogValue,
+            onNoteChange = viewModel::updateLogNote,
+            onSave = viewModel::saveLog,
+            onDismiss = viewModel::dismissLogDialog,
+        )
+        HabitHistoryDialog(
+            state = historyDialogState,
+            onDismiss = viewModel::dismissHistoryDialog,
+        )
         HabitFormDialog(
             state = formState,
             onTitleChange = viewModel::updateFormTitle,
@@ -146,6 +176,8 @@ fun TrackScreen(
                 onRetry = { viewModel?.retry() },
                 onDismissMessage = { viewModel?.dismissMessage() },
                 onAddHabit = { viewModel?.openCreateForm() },
+                onLogHabit = { item -> viewModel?.openLogDialog(item) },
+                onShowHistory = { item -> viewModel?.openHistoryDialog(item) },
                 onEditHabit = { id -> viewModel?.openEditForm(id) },
                 onPauseHabit = { id -> viewModel?.pauseHabit(id, updatedAt = currentTimeMillis()) },
                 onResumeHabit = { id -> viewModel?.resumeHabit(id, updatedAt = currentTimeMillis()) },
