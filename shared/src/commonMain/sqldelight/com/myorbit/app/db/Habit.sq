@@ -1,0 +1,177 @@
+-- Core habit definitions and lifecycle state (ACTIVE, PAUSED, ARCHIVED)
+CREATE TABLE habit (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    category TEXT NOT NULL DEFAULT 'General',
+    habit_type TEXT NOT NULL DEFAULT 'BOOLEAN',
+    is_avoidance INTEGER NOT NULL DEFAULT 0,
+    target_value REAL NOT NULL DEFAULT 1.0,
+    unit TEXT,
+    color_key TEXT NOT NULL DEFAULT 'indigo',
+    icon_key TEXT NOT NULL DEFAULT 'flame',
+    status TEXT NOT NULL DEFAULT 'ACTIVE',
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    archived_at INTEGER
+);
+
+CREATE INDEX idx_habit_status ON habit(status, sort_order);
+
+-- Recurrence and reminder schedule rules linked to a habit
+CREATE TABLE habit_schedule (
+    id TEXT NOT NULL PRIMARY KEY,
+    habit_id TEXT NOT NULL REFERENCES habit(id) ON DELETE CASCADE,
+    frequency_type TEXT NOT NULL,
+    days_of_week TEXT,
+    times_per_week INTEGER,
+    reminder_time TEXT,
+    start_date TEXT NOT NULL,
+    end_date TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_habit_schedule_habit_id ON habit_schedule(habit_id);
+
+-- Historical daily completion records (one row per habit per ISO date YYYY-MM-DD)
+CREATE TABLE habit_completion (
+    id TEXT NOT NULL PRIMARY KEY,
+    habit_id TEXT NOT NULL REFERENCES habit(id) ON DELETE CASCADE,
+    completed_date TEXT NOT NULL,
+    value REAL NOT NULL DEFAULT 1.0,
+    is_completed INTEGER NOT NULL DEFAULT 1,
+    note TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    UNIQUE(habit_id, completed_date)
+);
+
+CREATE INDEX idx_habit_completion_date ON habit_completion(completed_date);
+CREATE INDEX idx_habit_completion_habit_date ON habit_completion(habit_id, completed_date);
+
+-- Habit queries
+insertHabit:
+INSERT INTO habit (
+    id, title, description, category, habit_type, is_avoidance, target_value, unit,
+    color_key, icon_key, status, sort_order, created_at, updated_at, archived_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateHabit:
+UPDATE habit
+SET title = ?,
+    description = ?,
+    category = ?,
+    habit_type = ?,
+    is_avoidance = ?,
+    target_value = ?,
+    unit = ?,
+    color_key = ?,
+    icon_key = ?,
+    sort_order = ?,
+    updated_at = ?
+WHERE id = ?;
+
+updateHabitStatus:
+UPDATE habit
+SET status = ?,
+    updated_at = ?,
+    archived_at = ?
+WHERE id = ?;
+
+deleteHabitById:
+DELETE FROM habit
+WHERE id = ?;
+
+selectHabitById:
+SELECT *
+FROM habit
+WHERE id = ?;
+
+selectAllHabits:
+SELECT *
+FROM habit
+ORDER BY sort_order ASC, created_at ASC;
+
+selectHabitsByStatus:
+SELECT *
+FROM habit
+WHERE status = ?
+ORDER BY sort_order ASC, created_at ASC;
+
+selectActiveHabits:
+SELECT *
+FROM habit
+WHERE status = 'ACTIVE'
+ORDER BY sort_order ASC, created_at ASC;
+
+-- Schedule queries (ON CONFLICT preserves original created_at and habit_id on update)
+upsertSchedule:
+INSERT INTO habit_schedule (
+    id, habit_id, frequency_type, days_of_week, times_per_week,
+    reminder_time, start_date, end_date, created_at, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(id) DO UPDATE SET
+    frequency_type = excluded.frequency_type,
+    days_of_week = excluded.days_of_week,
+    times_per_week = excluded.times_per_week,
+    reminder_time = excluded.reminder_time,
+    start_date = excluded.start_date,
+    end_date = excluded.end_date,
+    updated_at = excluded.updated_at;
+
+selectSchedulesForHabit:
+SELECT *
+FROM habit_schedule
+WHERE habit_id = ?
+ORDER BY start_date ASC, created_at ASC;
+
+deleteScheduleById:
+DELETE FROM habit_schedule
+WHERE id = ?;
+
+-- Completion & history queries (explicitly sets note; passing NULL clears any existing note)
+upsertCompletion:
+INSERT INTO habit_completion (
+    id, habit_id, completed_date, value, is_completed, note, created_at, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(habit_id, completed_date) DO UPDATE SET
+    value = excluded.value,
+    is_completed = excluded.is_completed,
+    note = excluded.note,
+    updated_at = excluded.updated_at;
+
+selectCompletionForHabitOnDate:
+SELECT *
+FROM habit_completion
+WHERE habit_id = ? AND completed_date = ?;
+
+selectCompletionsForDate:
+SELECT *
+FROM habit_completion
+WHERE completed_date = ?
+ORDER BY created_at ASC;
+
+selectCompletionsForHabit:
+SELECT *
+FROM habit_completion
+WHERE habit_id = ?
+ORDER BY completed_date DESC;
+
+selectCompletionsForHabitInRange:
+SELECT *
+FROM habit_completion
+WHERE habit_id = ?
+  AND completed_date BETWEEN ? AND ?
+ORDER BY completed_date ASC;
+
+selectAllCompletionsInRange:
+SELECT *
+FROM habit_completion
+WHERE completed_date BETWEEN ? AND ?
+ORDER BY completed_date ASC, created_at ASC;
+
+deleteCompletionForHabitOnDate:
+DELETE FROM habit_completion
+WHERE habit_id = ? AND completed_date = ?;
