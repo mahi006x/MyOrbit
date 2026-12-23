@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.myorbit.app.di.MyOrbitDependencies
 import com.myorbit.app.ui.home.HomeDashboardState
 import com.myorbit.app.ui.home.HomeScreen
 import com.myorbit.app.ui.navigation.MyOrbitDestination
@@ -27,7 +28,10 @@ import kotlinx.coroutines.delay
 
 @Composable
 @Preview
-fun App() {
+fun App(
+    @Suppress("UNUSED_PARAMETER")
+    dependencies: MyOrbitDependencies? = null,
+) {
     val systemDark = isSystemInDarkTheme()
     var isDarkTheme by remember { mutableStateOf(systemDark) }
     var selectedDestination by remember { mutableStateOf(MyOrbitDestination.Home) }
