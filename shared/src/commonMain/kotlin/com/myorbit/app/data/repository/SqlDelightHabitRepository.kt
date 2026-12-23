@@ -109,6 +109,43 @@ class SqlDelightHabitRepository(
         }
     }
 
+    /**
+     * Atomically updates mutable habit fields and saves [schedule] in one SQLDelight
+     * transaction, rolling back both writes if either fails.
+     * Historical [HabitCompletion] records are intentionally left untouched.
+     */
+    override suspend fun updateHabitWithSchedule(
+        habit: Habit,
+        schedule: HabitSchedule,
+    ): Unit = withContext(ioDispatcher) {
+        require(habit.id.isNotBlank()) { "Habit id must not be blank." }
+        require(habit.title.isNotBlank()) { "Habit title must not be blank." }
+        validateHabitTarget(habit)
+        validateSchedule(schedule)
+        require(schedule.habitId == habit.id) {
+            "Schedule habitId (${schedule.habitId}) must match habit id (${habit.id})."
+        }
+
+        database.transaction {
+            requireHabitExists(habit.id)
+            queries.updateHabit(
+                title = habit.title.trim(),
+                description = habit.description,
+                category = habit.category.trim().ifBlank { "General" },
+                habit_type = habit.type.name,
+                is_avoidance = if (habit.isAvoidance) 1L else 0L,
+                target_value = habit.targetValue,
+                unit = habit.unit?.trim()?.takeIf { it.isNotEmpty() },
+                color_key = habit.colorKey,
+                icon_key = habit.iconKey,
+                sort_order = habit.sortOrder.toLong(),
+                updated_at = habit.updatedAt,
+                id = habit.id,
+            )
+            upsertScheduleRow(schedule)
+        }
+    }
+
     override suspend fun pauseHabit(id: String, updatedAt: Long): Unit = withContext(ioDispatcher) {
         require(id.isNotBlank()) { "Habit id must not be blank." }
         database.transaction {

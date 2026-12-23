@@ -52,6 +52,8 @@ fun HabitsSection(
     onSelectFilter: (HabitFilter) -> Unit,
     onRetry: () -> Unit,
     onDismissMessage: () -> Unit,
+    onAddHabit: () -> Unit,
+    onEditHabit: (String) -> Unit,
     onPauseHabit: (String) -> Unit,
     onResumeHabit: (String) -> Unit,
     onArchiveHabit: (String) -> Unit,
@@ -80,23 +82,31 @@ fun HabitsSection(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = "Habits & Routines",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            if (!uiState.isLoading && uiState.errorMessage == null && uiState.habits.isNotEmpty()) {
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                ) {
-                    Text(
-                        text = "${uiState.completedTodayCount}/${uiState.activeCount} today",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "Habits & Routines",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                if (!uiState.isLoading && uiState.errorMessage == null && uiState.habits.isNotEmpty()) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                    ) {
+                        Text(
+                            text = "${uiState.completedTodayCount}/${uiState.activeCount} today",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
                 }
+            }
+            FilledTonalButton(onClick = onAddHabit) {
+                Text("+ Add Habit")
             }
         }
 
@@ -127,9 +137,9 @@ fun HabitsSection(
             uiState.habits.isEmpty() -> {
                 HabitsEmptyCard(
                     title = "No habits yet",
-                    subtitle = "Your local database is ready. Habit creation and editing will be added in a future phase.",
-                    actionLabel = null,
-                    onAction = null,
+                    subtitle = "Create your first habit to start tracking daily progress offline.",
+                    actionLabel = "+ Add Habit",
+                    onAction = onAddHabit,
                 )
             }
 
@@ -147,6 +157,7 @@ fun HabitsSection(
                     uiState.filteredHabits.forEach { item ->
                         HabitItemCard(
                             item = item,
+                            onEdit = { onEditHabit(item.id) },
                             onPause = { onPauseHabit(item.id) },
                             onResume = { onResumeHabit(item.id) },
                             onArchive = { onArchiveHabit(item.id) },
@@ -334,6 +345,7 @@ private fun HabitsEmptyCard(
 @Composable
 private fun HabitItemCard(
     item: HabitUiItem,
+    onEdit: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onArchive: () -> Unit,
@@ -464,10 +476,13 @@ private fun HabitItemCard(
             Spacer(Modifier.height(4.dp))
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                TextButton(onClick = onEdit) { Text("Edit") }
                 when (item.status) {
                     HabitStatus.ACTIVE -> {
                         TextButton(onClick = onPause) { Text("Pause") }

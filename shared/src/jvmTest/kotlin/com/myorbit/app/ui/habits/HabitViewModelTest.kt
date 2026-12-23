@@ -62,6 +62,10 @@ class HabitViewModelTest {
             habitsFlow.value = habitsFlow.value.map { if (it.id == habit.id) habit else it }
         }
 
+        override suspend fun updateHabitWithSchedule(habit: Habit, schedule: HabitSchedule) {
+            updateHabit(habit)
+        }
+
         override suspend fun pauseHabit(id: String, updatedAt: Long) {
             actionError?.let { throw it }
             habitsFlow.value = habitsFlow.value.map {

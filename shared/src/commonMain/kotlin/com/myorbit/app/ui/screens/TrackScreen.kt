@@ -30,8 +30,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.myorbit.app.data.repository.HabitRepository
+import com.myorbit.app.ui.habits.HabitFormDialog
 import com.myorbit.app.ui.habits.HabitViewModel
 import com.myorbit.app.ui.habits.HabitsSection
+import com.myorbit.app.ui.habits.model.HabitFormState
 import com.myorbit.app.ui.habits.model.HabitUiState
 import com.myorbit.app.ui.theme.MyOrbitIcons
 import com.myorbit.app.util.currentTimeMillis
@@ -59,6 +61,38 @@ fun TrackScreen(
         state
     } else {
         HabitUiState(isLoading = true)
+    }
+
+    val formState = if (viewModel != null) {
+        val state by viewModel.formState.collectAsState()
+        state
+    } else {
+        HabitFormState()
+    }
+
+    if (viewModel != null) {
+        HabitFormDialog(
+            state = formState,
+            onTitleChange = viewModel::updateFormTitle,
+            onDescriptionChange = viewModel::updateFormDescription,
+            onCategoryChange = viewModel::updateFormCategory,
+            onTypeChange = viewModel::updateFormType,
+            onAvoidanceChange = viewModel::updateFormIsAvoidance,
+            onTargetValueChange = viewModel::updateFormTargetValue,
+            onUnitChange = viewModel::updateFormUnit,
+            onColorKeyChange = viewModel::updateFormColorKey,
+            onIconKeyChange = viewModel::updateFormIconKey,
+            onFrequencyChange = viewModel::updateFormFrequency,
+            onToggleDayOfWeek = viewModel::toggleFormDayOfWeek,
+            onTimesPerWeekChange = viewModel::updateFormTimesPerWeek,
+            onReminderTimeChange = viewModel::updateFormReminderTime,
+            onStartDateChange = viewModel::updateFormStartDate,
+            onEndDateChange = viewModel::updateFormEndDate,
+            onSave = viewModel::saveForm,
+            onRequestClose = viewModel::requestCloseForm,
+            onDismissDiscardConfirmation = viewModel::dismissDiscardConfirmation,
+            onConfirmDiscard = viewModel::confirmDiscardForm,
+        )
     }
 
     Box(
@@ -111,6 +145,8 @@ fun TrackScreen(
                 onSelectFilter = { filter -> viewModel?.selectFilter(filter) },
                 onRetry = { viewModel?.retry() },
                 onDismissMessage = { viewModel?.dismissMessage() },
+                onAddHabit = { viewModel?.openCreateForm() },
+                onEditHabit = { id -> viewModel?.openEditForm(id) },
                 onPauseHabit = { id -> viewModel?.pauseHabit(id, updatedAt = currentTimeMillis()) },
                 onResumeHabit = { id -> viewModel?.resumeHabit(id, updatedAt = currentTimeMillis()) },
                 onArchiveHabit = { id -> viewModel?.archiveHabit(id, archivedAt = currentTimeMillis()) },

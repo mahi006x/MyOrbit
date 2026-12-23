@@ -26,6 +26,20 @@ interface HabitRepository {
     suspend fun updateHabit(habit: Habit)
 
     /**
+     * Atomically updates mutable habit properties and its associated [schedule]
+     * inside a single database transaction.
+     *
+     * Throws [IllegalArgumentException] if no habit exists for [Habit.id],
+     * if [schedule.habitId] does not match [Habit.id], or if validation fails.
+     * Editing [Habit.targetValue], [Habit.type], or [Habit.isAvoidance] intentionally
+     * does NOT retroactively rewrite historical completion records.
+     */
+    suspend fun updateHabitWithSchedule(
+        habit: Habit,
+        schedule: HabitSchedule,
+    )
+
+    /**
      * Marks the habit as paused and clears any archived timestamp.
      * Throws [IllegalArgumentException] if no habit exists for [id].
      */

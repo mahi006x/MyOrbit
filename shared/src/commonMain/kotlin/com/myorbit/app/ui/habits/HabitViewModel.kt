@@ -1,11 +1,18 @@
 package com.myorbit.app.ui.habits
 
+import com.myorbit.app.data.model.HabitFrequency
+import com.myorbit.app.data.model.HabitType
 import com.myorbit.app.data.repository.HabitRepository
 import com.myorbit.app.ui.habits.model.HabitFilter
+import com.myorbit.app.ui.habits.model.HabitFormFieldErrors
+import com.myorbit.app.ui.habits.model.HabitFormState
+import com.myorbit.app.ui.habits.model.HabitFormValidator
 import com.myorbit.app.ui.habits.model.HabitMessageType
 import com.myorbit.app.ui.habits.model.HabitUiMessage
 import com.myorbit.app.ui.habits.model.HabitUiState
 import com.myorbit.app.ui.habits.model.toUiItem
+import com.myorbit.app.util.currentTimeMillis
+import com.myorbit.app.util.generateId
 import com.myorbit.app.util.getCurrentDateTimeInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -38,12 +45,17 @@ class HabitViewModel(
     private val todayDateProvider: () -> String = { getCurrentDateTimeInfo().isoDate },
     coroutineScope: CoroutineScope? = null,
     dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
+    private val nowMillisProvider: () -> Long = { currentTimeMillis() },
+    private val idProvider: () -> String = { generateId() },
 ) {
     private val ownsScope: Boolean = coroutineScope == null
     private val scope: CoroutineScope = coroutineScope ?: CoroutineScope(SupervisorJob() + dispatcher)
 
     private val _uiState = MutableStateFlow(HabitUiState(isLoading = true))
     val uiState: StateFlow<HabitUiState> = _uiState.asStateFlow()
+
+    private val _formState = MutableStateFlow(HabitFormState())
+    val formState: StateFlow<HabitFormState> = _formState.asStateFlow()
 
     private var observeJob: Job? = null
     private var observationToken: Long = 0L
@@ -107,6 +119,209 @@ class HabitViewModel(
             successMessage = "Habit deleted.",
             fallbackError = "Failed to delete habit.",
         )
+    }
+
+    // ---- Habit Creation & Editing Form API (Phase 4.2.4.1) ----
+
+    fun openCreateForm() {
+        _formState.value = HabitFormState.forCreate(todayIsoDate = todayDateProvider())
+    }
+
+    fun openEditForm(habitId: String) {
+        _formState.value = HabitFormState(
+            isVisible = true,
+            isEditing = true,
+            isLoadingInitial = true,
+            editingHabitId = habitId,
+        )
+        scope.launch {
+            try {
+                val habit = habitRepository.getHabitById(habitId)
+                if (habit == null) {
+                    _formState.value = HabitFormState()
+                    emitMessage("Habit not found.", HabitMessageType.ERROR)
+                    return@launch
+                }
+                val schedule = habitRepository.getSchedulesForHabit(habitId).firstOrNull()
+                _formState.value = HabitFormState.forEdit(
+                    habit = habit,
+                    schedule = schedule,
+                    todayIsoDate = todayDateProvider(),
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                _formState.value = HabitFormState()
+                emitMessage(error.message ?: "Failed to load habit details.", HabitMessageType.ERROR)
+            }
+        }
+    }
+
+    fun updateFormTitle(value: String) = updateForm {
+        copy(title = value, fieldErrors = fieldErrors.copy(title = null), submitError = null)
+    }
+
+    fun updateFormDescription(value: String) = updateForm {
+        copy(description = value, submitError = null)
+    }
+
+    fun updateFormCategory(value: String) = updateForm {
+        copy(category = value, submitError = null)
+    }
+
+    fun updateFormType(type: HabitType) = updateForm {
+        val nextTarget = when {
+            type == HabitType.BOOLEAN -> if (isAvoidance) "0" else "1"
+            this.type == HabitType.BOOLEAN -> if (isAvoidance) "0" else "1"
+            else -> targetValueInput
+        }
+        copy(
+            type = type,
+            targetValueInput = nextTarget,
+            fieldErrors = fieldErrors.copy(targetValue = null),
+            submitError = null,
+        )
+    }
+
+    fun updateFormIsAvoidance(isAvoidance: Boolean) = updateForm {
+        val nextTarget = when {
+            type == HabitType.BOOLEAN -> if (isAvoidance) "0" else "1"
+            isAvoidance && targetValueInput == "1" -> "0"
+            !isAvoidance && targetValueInput == "0" -> "1"
+            else -> targetValueInput
+        }
+        copy(
+            isAvoidance = isAvoidance,
+            targetValueInput = nextTarget,
+            fieldErrors = fieldErrors.copy(targetValue = null),
+            submitError = null,
+        )
+    }
+
+    fun updateFormTargetValue(value: String) = updateForm {
+        copy(targetValueInput = value, fieldErrors = fieldErrors.copy(targetValue = null), submitError = null)
+    }
+
+    fun updateFormUnit(value: String) = updateForm {
+        copy(unit = value, submitError = null)
+    }
+
+    fun updateFormColorKey(colorKey: String) = updateForm {
+        copy(colorKey = colorKey, submitError = null)
+    }
+
+    fun updateFormIconKey(iconKey: String) = updateForm {
+        copy(iconKey = iconKey, submitError = null)
+    }
+
+    fun updateFormFrequency(frequency: HabitFrequency) = updateForm {
+        val adjustedDays = when (frequency) {
+            HabitFrequency.WEEKDAYS -> daysOfWeek.filter { it in 1..5 }.toSet()
+            else -> daysOfWeek
+        }
+        copy(
+            frequency = frequency,
+            daysOfWeek = adjustedDays,
+            fieldErrors = fieldErrors.copy(daysOfWeek = null, timesPerWeek = null),
+            submitError = null,
+        )
+    }
+
+    fun toggleFormDayOfWeek(day: Int) = updateForm {
+        if (day !in 1..7) return@updateForm this
+        val nextDays = if (day in daysOfWeek) daysOfWeek - day else daysOfWeek + day
+        copy(daysOfWeek = nextDays, fieldErrors = fieldErrors.copy(daysOfWeek = null), submitError = null)
+    }
+
+    fun updateFormTimesPerWeek(value: String) = updateForm {
+        copy(timesPerWeekInput = value, fieldErrors = fieldErrors.copy(timesPerWeek = null), submitError = null)
+    }
+
+    fun updateFormReminderTime(value: String) = updateForm {
+        copy(reminderTime = value, fieldErrors = fieldErrors.copy(reminderTime = null), submitError = null)
+    }
+
+    fun updateFormStartDate(value: String) = updateForm {
+        copy(startDate = value, fieldErrors = fieldErrors.copy(startDate = null, endDate = null), submitError = null)
+    }
+
+    fun updateFormEndDate(value: String) = updateForm {
+        copy(endDate = value, fieldErrors = fieldErrors.copy(endDate = null), submitError = null)
+    }
+
+    fun requestCloseForm() {
+        val current = _formState.value
+        if (current.isSaving) return
+        if (current.hasUnsavedChanges) {
+            _formState.update { it.copy(showDiscardConfirmation = true) }
+        } else {
+            _formState.value = HabitFormState()
+        }
+    }
+
+    fun dismissDiscardConfirmation() = updateForm {
+        copy(showDiscardConfirmation = false)
+    }
+
+    fun confirmDiscardForm() {
+        _formState.value = HabitFormState()
+    }
+
+    fun saveForm() {
+        val snapshot = _formState.value
+        if (!snapshot.isVisible || snapshot.isLoadingInitial || snapshot.isSaving) return
+
+        val errors = HabitFormValidator.validate(snapshot)
+        if (errors.hasErrors) {
+            _formState.update { it.copy(fieldErrors = errors, submitError = null) }
+            return
+        }
+
+        _formState.update { it.copy(isSaving = true, fieldErrors = HabitFormFieldErrors(), submitError = null) }
+
+        scope.launch {
+            try {
+                val now = nowMillisProvider()
+                val habit = HabitFormValidator.buildHabit(
+                    state = snapshot,
+                    id = idProvider(),
+                    timestamp = now,
+                )
+                val schedule = HabitFormValidator.buildSchedule(
+                    state = snapshot,
+                    scheduleId = idProvider(),
+                    habitId = habit.id,
+                    timestamp = now,
+                )
+
+                if (snapshot.isEditing) {
+                    // Repository executes habit update + schedule upsert atomically in one transaction.
+                    habitRepository.updateHabitWithSchedule(habit = habit, schedule = schedule)
+                    _formState.value = HabitFormState()
+                    emitMessage("Habit updated.", HabitMessageType.SUCCESS)
+                } else {
+                    // Repository executes habit + schedule insert atomically in one transaction.
+                    habitRepository.createHabit(habit = habit, schedule = schedule)
+                    _formState.value = HabitFormState()
+                    emitMessage("Habit created.", HabitMessageType.SUCCESS)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                _formState.update { current ->
+                    current.copy(
+                        isSaving = false,
+                        submitError = error.message ?: "Failed to save habit.",
+                    )
+                }
+            }
+        }
+    }
+
+    private fun updateForm(transform: HabitFormState.() -> HabitFormState) {
+        _formState.update { current ->
+            if (!current.isVisible || current.isSaving) current else current.transform()
+        }
     }
 
     /**
