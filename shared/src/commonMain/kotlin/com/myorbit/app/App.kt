@@ -29,7 +29,6 @@ import kotlinx.coroutines.delay
 @Composable
 @Preview
 fun App(
-    @Suppress("UNUSED_PARAMETER")
     dependencies: MyOrbitDependencies? = null,
 ) {
     val systemDark = isSystemInDarkTheme()
@@ -77,7 +76,10 @@ fun App(
                             onNavigate = { target -> selectedDestination = target },
                         )
 
-                        MyOrbitDestination.Track -> TrackScreen(isExpandedWidth = isExpandedWidth)
+                        MyOrbitDestination.Track -> TrackScreen(
+                            isExpandedWidth = isExpandedWidth,
+                            habitRepository = dependencies?.habitRepository,
+                        )
                         MyOrbitDestination.Plan -> PlanScreen(isExpandedWidth = isExpandedWidth)
                         MyOrbitDestination.Insights -> InsightsScreen(isExpandedWidth = isExpandedWidth)
                         MyOrbitDestination.More -> MoreScreen(isExpandedWidth = isExpandedWidth)

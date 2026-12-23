@@ -26,3 +26,8 @@ fun formatIsoDate(year: Int, monthOneBased: Int, dayOfMonth: Int): String {
 }
 
 expect fun getCurrentDateTimeInfo(): CurrentDateTimeInfo
+
+/**
+ * Returns the current epoch timestamp in milliseconds using the platform clock.
+ */
+expect fun currentTimeMillis(): Long

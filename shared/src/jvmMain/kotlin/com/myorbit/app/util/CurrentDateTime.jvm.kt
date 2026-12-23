@@ -23,3 +23,5 @@ actual fun getCurrentDateTimeInfo(): CurrentDateTimeInfo {
         isoDate = isoDate,
     )
 }
+
+actual fun currentTimeMillis(): Long = System.currentTimeMillis()
