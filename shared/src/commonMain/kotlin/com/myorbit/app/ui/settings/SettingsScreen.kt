@@ -21,12 +21,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import com.myorbit.app.data.backup.BackupSummary
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +68,11 @@ fun SettingsScreen(
     onRecurringTaskSortChange: (ListSortRule) -> Unit = {},
     onCompletedBehaviorChange: (CompletedBehavior) -> Unit = {},
     onDailySummaryChange: (Boolean, String) -> Unit = { _, _ -> },
+    backupStatusMessage: String? = null,
+    onCreateBackup: () -> Unit = {},
+    onValidateImport: (String) -> Result<BackupSummary> = { Result.failure(IllegalStateException("Unavailable")) },
+    onConfirmImport: (String) -> Unit = {},
+    onExportCsv: (String) -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -316,6 +324,155 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.mutedText,
                     )
+                }
+
+                // Phase 4: Local Backups & CSV Export
+                OrbitCard(contentPadding = PaddingValues(18.dp)) {
+                    var showImportDialog by remember { mutableStateOf(false) }
+                    var importText by remember { mutableStateOf("") }
+                    var importError by remember { mutableStateOf<String?>(null) }
+                    var pendingSummary by remember { mutableStateOf<BackupSummary?>(null) }
+
+                    Text(
+                        text = "Backups & Export",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.primaryText,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "100% local backup and CSV export. No cloud or sign-in required.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.secondaryText,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Button(
+                            onClick = onCreateBackup,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colors.primaryAccent,
+                                contentColor = colors.onAccent,
+                            ),
+                        ) {
+                            Text("Create Backup")
+                        }
+                        Button(
+                            onClick = {
+                                importText = ""
+                                importError = null
+                                pendingSummary = null
+                                showImportDialog = true
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colors.elevatedSurface,
+                                contentColor = colors.primaryText,
+                            ),
+                        ) {
+                            Text("Import Backup")
+                        }
+                        FilterChip(
+                            selected = false,
+                            onClick = { onExportCsv("habits") },
+                            label = { Text("Habits CSV") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = colors.elevatedSurface,
+                                labelColor = colors.secondaryText,
+                            ),
+                            border = null,
+                        )
+                        FilterChip(
+                            selected = false,
+                            onClick = { onExportCsv("tasks") },
+                            label = { Text("Tasks CSV") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = colors.elevatedSurface,
+                                labelColor = colors.secondaryText,
+                            ),
+                            border = null,
+                        )
+                        FilterChip(
+                            selected = false,
+                            onClick = { onExportCsv("completions") },
+                            label = { Text("History CSV") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = colors.elevatedSurface,
+                                labelColor = colors.secondaryText,
+                            ),
+                            border = null,
+                        )
+                    }
+                    if (!backupStatusMessage.isNullOrBlank()) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = backupStatusMessage,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.primaryAccent,
+                        )
+                    }
+
+                    if (showImportDialog) {
+                        AlertDialog(
+                            onDismissRequest = { showImportDialog = false },
+                            containerColor = colors.cardBackground,
+                            title = { Text(if (pendingSummary == null) "Import Backup" else "Confirm Replace", color = colors.primaryText) },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    val summary = pendingSummary
+                                    if (summary == null) {
+                                        OutlinedTextField(
+                                            value = importText,
+                                            onValueChange = { importText = it; importError = null },
+                                            label = { Text("Paste MYORBIT_BACKUP_V1 data") },
+                                            maxLines = 6,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                        importError?.let { err ->
+                                            Text(err, style = MaterialTheme.typography.bodySmall, color = colors.error)
+                                        }
+                                    } else {
+                                        Text(
+                                            text = "This will replace all existing data with:\n• ${summary.categoryCount} categories\n• ${summary.habitCount} habits (${summary.habitCompletionCount} logs)\n• ${summary.taskCount} tasks (${summary.taskCompletionCount} logs)\n• ${summary.settingCount} settings",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.secondaryText,
+                                        )
+                                    }
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showImportDialog = false }) { Text("Cancel") }
+                            },
+                            confirmButton = {
+                                if (pendingSummary == null) {
+                                    Button(
+                                        onClick = {
+                                            val result = onValidateImport(importText)
+                                            result.onSuccess { pendingSummary = it }
+                                                .onFailure { importError = it.message ?: "Invalid backup file." }
+                                        },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = colors.primaryAccent,
+                                            contentColor = colors.onAccent,
+                                        ),
+                                    ) { Text("Validate") }
+                                } else {
+                                    Button(
+                                        onClick = {
+                                            onConfirmImport(importText)
+                                            showImportDialog = false
+                                        },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = colors.error,
+                                            contentColor = androidx.compose.ui.graphics.Color.White,
+                                        ),
+                                    ) { Text("Replace Data") }
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }

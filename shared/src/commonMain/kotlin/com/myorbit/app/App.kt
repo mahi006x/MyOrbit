@@ -38,6 +38,7 @@ fun App(
     val scope = rememberCoroutineScope()
     var selectedDestination by remember { mutableStateOf(MyOrbitDestination.Today) }
     var showSettings by remember { mutableStateOf(false) }
+    var backupStatus by remember { mutableStateOf<String?>(null) }
     var dateTimeInfo by remember { mutableStateOf(getCurrentDateTimeInfo()) }
 
     val settingsFlow = remember(dependencies) { dependencies?.settingsRepository?.observeSettings() }
@@ -87,6 +88,41 @@ fun App(
                         onDailySummaryChange = { enabled, time ->
                             val repo = dependencies?.settingsRepository ?: return@SettingsScreen
                             scope.launch { repo.setDailySummary(enabled, time, currentTimeMillis()) }
+                        },
+                        backupStatusMessage = backupStatus,
+                        onCreateBackup = {
+                            val mgr = dependencies?.backupManager ?: return@SettingsScreen
+                            scope.launch {
+                                val data = mgr.createBackup(currentTimeMillis())
+                                backupStatus = "Backup created (${data.length} bytes, ${data.lineSequence().count()} lines)."
+                            }
+                        },
+                        onValidateImport = { content ->
+                            val mgr = dependencies?.backupManager
+                            mgr?.validateBackup(content) ?: Result.failure(IllegalStateException("Database unavailable."))
+                        },
+                        onConfirmImport = { content ->
+                            val mgr = dependencies?.backupManager ?: return@SettingsScreen
+                            scope.launch {
+                                mgr.importBackupAtomic(content)
+                                    .onSuccess { s ->
+                                        backupStatus = "Imported ${s.habitCount} habits, ${s.taskCount} tasks, ${s.categoryCount} categories."
+                                    }
+                                    .onFailure { e ->
+                                        backupStatus = "Import failed: ${e.message}. Existing data unchanged."
+                                    }
+                            }
+                        },
+                        onExportCsv = { kind ->
+                            val mgr = dependencies?.backupManager ?: return@SettingsScreen
+                            scope.launch {
+                                val csv = when (kind) {
+                                    "habits" -> mgr.exportHabitsCsv()
+                                    "tasks" -> mgr.exportTasksCsv()
+                                    else -> mgr.exportCompletionsCsv()
+                                }
+                                backupStatus = "Exported $kind CSV (${csv.lineSequence().count() - 1} rows)."
+                            }
                         },
                         onBack = { showSettings = false },
                     )
