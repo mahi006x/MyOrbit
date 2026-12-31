@@ -248,6 +248,7 @@ fun TrackScreen(
             onTitleChange = viewModel::updateFormTitle,
             onDescriptionChange = viewModel::updateFormDescription,
             onCategoryChange = viewModel::updateFormCategory,
+            onPriorityChange = viewModel::updateFormPriority,
             onTypeChange = viewModel::updateFormType,
             onAvoidanceChange = viewModel::updateFormIsAvoidance,
             onTargetValueChange = viewModel::updateFormTargetValue,

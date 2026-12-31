@@ -20,15 +20,20 @@ class DailySummaryReceiver : BroadcastReceiver() {
             if (!granted) return
         }
 
+        val title = intent?.getStringExtra(NotificationScheduler.EXTRA_TITLE) ?: "MyOrbit Daily Summary"
+        val body = intent?.getStringExtra(NotificationScheduler.EXTRA_BODY) ?: "Check today's scheduled habits and tasks."
+        val notifId = intent?.getIntExtra(NotificationScheduler.EXTRA_NOTIFICATION_ID, NotificationScheduler.SUMMARY_REQUEST_CODE)
+            ?: NotificationScheduler.SUMMARY_REQUEST_CODE
+
         NotificationScheduler.ensureChannel(context)
         val notification = NotificationCompat.Builder(context, NotificationScheduler.CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle("MyOrbit Daily Summary")
-            .setContentText("Check today's scheduled habits and tasks.")
+            .setContentTitle(title)
+            .setContentText(body)
             .setAutoCancel(true)
             .build()
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(NotificationScheduler.SUMMARY_REQUEST_CODE, notification)
+        manager.notify(notifId, notification)
     }
 }

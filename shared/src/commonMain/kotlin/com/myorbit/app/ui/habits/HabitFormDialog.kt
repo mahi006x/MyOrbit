@@ -59,6 +59,7 @@ fun HabitFormDialog(
     onTitleChange: (String) -> Unit,
     onDescriptionChange: (String) -> Unit,
     onCategoryChange: (String) -> Unit,
+    onPriorityChange: (String) -> Unit = {},
     onTypeChange: (HabitType) -> Unit,
     onAvoidanceChange: (Boolean) -> Unit,
     onTargetValueChange: (String) -> Unit,
@@ -210,6 +211,25 @@ fun HabitFormDialog(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
+
+                        FormSectionLabel("Priority")
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("LOW" to "Low", "MEDIUM" to "Medium", "HIGH" to "High").forEach { (key, label) ->
+                                FilterChip(
+                                    selected = state.priority.equals(key, ignoreCase = true),
+                                    onClick = { onPriorityChange(key) },
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                                    border = null,
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        containerColor = colors.elevatedSurface,
+                                        labelColor = colors.secondaryText,
+                                        selectedContainerColor = colors.accentSubtle,
+                                        selectedLabelColor = colors.primaryAccent,
+                                    ),
+                                    label = { Text(label) },
+                                )
+                            }
+                        }
 
                         FormSectionLabel("Direction")
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

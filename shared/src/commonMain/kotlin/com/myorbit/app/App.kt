@@ -25,6 +25,7 @@ import com.myorbit.app.ui.screens.TasksScreen
 import com.myorbit.app.ui.screens.TrackScreen
 import com.myorbit.app.ui.settings.SettingsScreen
 import com.myorbit.app.ui.theme.MyOrbitTheme
+import com.myorbit.app.util.PlatformFileActions
 import com.myorbit.app.util.currentTimeMillis
 import com.myorbit.app.util.getCurrentDateTimeInfo
 import kotlinx.coroutines.delay
@@ -34,6 +35,8 @@ import kotlinx.coroutines.launch
 @Preview
 fun App(
     dependencies: MyOrbitDependencies? = null,
+    fileActions: PlatformFileActions? = null,
+    onSyncReminders: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     var selectedDestination by remember { mutableStateOf(MyOrbitDestination.Today) }
@@ -87,14 +90,36 @@ fun App(
                         },
                         onDailySummaryChange = { enabled, time ->
                             val repo = dependencies?.settingsRepository ?: return@SettingsScreen
-                            scope.launch { repo.setDailySummary(enabled, time, currentTimeMillis()) }
+                            scope.launch {
+                                repo.setDailySummary(enabled, time, currentTimeMillis())
+                                onSyncReminders?.invoke()
+                            }
                         },
                         backupStatusMessage = backupStatus,
                         onCreateBackup = {
                             val mgr = dependencies?.backupManager ?: return@SettingsScreen
                             scope.launch {
                                 val data = mgr.createBackup(currentTimeMillis())
-                                backupStatus = "Backup created (${data.length} bytes, ${data.lineSequence().count()} lines)."
+                                val name = "myorbit_backup_${dateTimeInfo.isoDate}.txt"
+                                val picker = fileActions
+                                if (picker != null) {
+                                    picker.saveTextFile(name, "text/plain", data) { res ->
+                                        backupStatus = res.fold(
+                                            onSuccess = { path -> "Backup saved: $path" },
+                                            onFailure = { e -> "Backup not saved: ${e.message}" },
+                                        )
+                                    }
+                                } else {
+                                    backupStatus = "Backup created (${data.length} bytes)."
+                                }
+                            }
+                        },
+                        onPickImportFile = fileActions?.let { picker ->
+                            { onLoaded ->
+                                picker.openTextFile("text/*") { res ->
+                                    res.onSuccess(onLoaded)
+                                        .onFailure { e -> backupStatus = "Import cancelled: ${e.message}" }
+                                }
                             }
                         },
                         onValidateImport = { content ->
@@ -106,6 +131,7 @@ fun App(
                             scope.launch {
                                 mgr.importBackupAtomic(content)
                                     .onSuccess { s ->
+                                        onSyncReminders?.invoke()
                                         backupStatus = "Imported ${s.habitCount} habits, ${s.taskCount} tasks, ${s.categoryCount} categories."
                                     }
                                     .onFailure { e ->
@@ -121,7 +147,18 @@ fun App(
                                     "tasks" -> mgr.exportTasksCsv()
                                     else -> mgr.exportCompletionsCsv()
                                 }
-                                backupStatus = "Exported $kind CSV (${csv.lineSequence().count() - 1} rows)."
+                                val name = "myorbit_${kind}_${dateTimeInfo.isoDate}.csv"
+                                val picker = fileActions
+                                if (picker != null) {
+                                    picker.saveTextFile(name, "text/csv", csv) { res ->
+                                        backupStatus = res.fold(
+                                            onSuccess = { path -> "Exported $kind CSV: $path" },
+                                            onFailure = { e -> "Export not saved: ${e.message}" },
+                                        )
+                                    }
+                                } else {
+                                    backupStatus = "Exported $kind CSV (${csv.lineSequence().count() - 1} rows)."
+                                }
                             }
                         },
                         onBack = { showSettings = false },

@@ -70,6 +70,7 @@ fun SettingsScreen(
     onDailySummaryChange: (Boolean, String) -> Unit = { _, _ -> },
     backupStatusMessage: String? = null,
     onCreateBackup: () -> Unit = {},
+    onPickImportFile: (((String) -> Unit) -> Unit)? = null,
     onValidateImport: (String) -> Result<BackupSummary> = { Result.failure(IllegalStateException("Unavailable")) },
     onConfirmImport: (String) -> Unit = {},
     onExportCsv: (String) -> Unit = {},
@@ -423,10 +424,29 @@ fun SettingsScreen(
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     val summary = pendingSummary
                                     if (summary == null) {
+                                        if (onPickImportFile != null) {
+                                            Button(
+                                                onClick = {
+                                                    onPickImportFile { loaded ->
+                                                        importText = loaded
+                                                        val result = onValidateImport(loaded)
+                                                        result.onSuccess { pendingSummary = it }
+                                                            .onFailure { importError = it.message ?: "Invalid backup file." }
+                                                    }
+                                                },
+                                                shape = RoundedCornerShape(10.dp),
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = colors.elevatedSurface,
+                                                    contentColor = colors.primaryText,
+                                                ),
+                                            ) {
+                                                Text("Pick Backup File")
+                                            }
+                                        }
                                         OutlinedTextField(
                                             value = importText,
                                             onValueChange = { importText = it; importError = null },
-                                            label = { Text("Paste MYORBIT_BACKUP_V1 data") },
+                                            label = { Text("Or paste MYORBIT_BACKUP_V1 data") },
                                             maxLines = 6,
                                             modifier = Modifier.fillMaxWidth(),
                                         )

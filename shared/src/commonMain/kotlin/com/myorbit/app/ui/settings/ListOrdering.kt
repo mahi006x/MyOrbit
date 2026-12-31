@@ -59,8 +59,8 @@ fun applyTodayHabitSettings(
     val sorted = visible.sortedWith { a, b ->
         val first = compareByCriterion(
             criterion = sortRule.first,
-            aPriority = priorityRank(a.uiItem.category.let { aPriorityOrDefault(a) }),
-            bPriority = priorityRank(b.uiItem.category.let { aPriorityOrDefault(b) }),
+            aPriority = priorityRank(a.uiItem.priority),
+            bPriority = priorityRank(b.uiItem.priority),
             aTime = a.schedule?.reminderTime,
             bTime = b.schedule?.reminderTime,
             aTitle = a.uiItem.title,
@@ -69,8 +69,8 @@ fun applyTodayHabitSettings(
         if (first != 0) first
         else compareByCriterion(
             criterion = sortRule.second,
-            aPriority = priorityRank(aPriorityOrDefault(a)),
-            bPriority = priorityRank(aPriorityOrDefault(b)),
+            aPriority = priorityRank(a.uiItem.priority),
+            bPriority = priorityRank(b.uiItem.priority),
             aTime = a.schedule?.reminderTime,
             bTime = b.schedule?.reminderTime,
             aTitle = a.uiItem.title,
@@ -84,8 +84,6 @@ fun applyTodayHabitSettings(
         sorted
     }
 }
-
-private fun aPriorityOrDefault(item: TodayHabitItem): String = "MEDIUM"
 
 fun applyTodayTaskSettings(
     tasks: List<TodayTaskItem>,

@@ -257,6 +257,10 @@ class HabitViewModel(
         copy(reminderTime = value, fieldErrors = fieldErrors.copy(reminderTime = null), submitError = null)
     }
 
+    fun updateFormPriority(priority: String) = updateForm {
+        copy(priority = priority, submitError = null)
+    }
+
     fun updateFormStartDate(value: String) = updateForm {
         copy(startDate = value, fieldErrors = fieldErrors.copy(startDate = null, endDate = null), submitError = null)
     }
