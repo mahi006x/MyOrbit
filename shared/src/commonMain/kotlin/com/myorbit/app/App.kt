@@ -84,6 +84,10 @@ fun App(
                             val repo = dependencies?.settingsRepository ?: return@SettingsScreen
                             scope.launch { repo.setCompletedBehavior(behavior, currentTimeMillis()) }
                         },
+                        onDailySummaryChange = { enabled, time ->
+                            val repo = dependencies?.settingsRepository ?: return@SettingsScreen
+                            scope.launch { repo.setDailySummary(enabled, time, currentTimeMillis()) }
+                        },
                         onBack = { showSettings = false },
                     )
                 } else {

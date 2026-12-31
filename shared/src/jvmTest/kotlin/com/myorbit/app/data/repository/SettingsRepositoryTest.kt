@@ -45,4 +45,16 @@ class SettingsRepositoryTest {
             assertEquals(option, repository.observeSettings().first().accent)
         }
     }
+
+    @Test
+    fun persistsDailySummarySetting(): Unit = runBlocking {
+        val initial = repository.getSettings()
+        assertEquals(false, initial.dailySummaryEnabled)
+        assertEquals("08:00", initial.dailySummaryTime)
+
+        repository.setDailySummary(enabled = true, time = "07:30", timestamp = 500L)
+        val updated = repository.getSettings()
+        assertEquals(true, updated.dailySummaryEnabled)
+        assertEquals("07:30", updated.dailySummaryTime)
+    }
 }

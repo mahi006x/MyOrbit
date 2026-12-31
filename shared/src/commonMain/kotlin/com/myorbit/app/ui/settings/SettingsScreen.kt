@@ -40,8 +40,13 @@ import com.myorbit.app.data.model.OrbitAccentOption
 import com.myorbit.app.data.model.SortCriterion
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.myorbit.app.ui.theme.MyOrbitThemeTokens
 import com.myorbit.app.ui.theme.OrbitCard
 
@@ -59,6 +64,7 @@ fun SettingsScreen(
     onHabitSortChange: (ListSortRule) -> Unit = {},
     onRecurringTaskSortChange: (ListSortRule) -> Unit = {},
     onCompletedBehaviorChange: (CompletedBehavior) -> Unit = {},
+    onDailySummaryChange: (Boolean, String) -> Unit = { _, _ -> },
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -239,6 +245,74 @@ fun SettingsScreen(
                     }
                     Text(
                         text = "Hidden items still count in daily progress.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.mutedText,
+                    )
+                }
+
+                // Phase 3: Notifications
+                OrbitCard(contentPadding = PaddingValues(18.dp)) {
+                    var summaryTimeInput by remember(settings.dailySummaryTime) { mutableStateOf(settings.dailySummaryTime) }
+                    Text(
+                        text = "Notifications",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.primaryText,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Daily program summary",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                color = colors.primaryText,
+                            )
+                            Text(
+                                text = "Default 08:00 AM. Tasks and habits also support individual reminder times.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.secondaryText,
+                            )
+                        }
+                        Switch(
+                            checked = settings.dailySummaryEnabled,
+                            onCheckedChange = { enabled -> onDailySummaryChange(enabled, summaryTimeInput) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = colors.onAccent,
+                                checkedTrackColor = colors.primaryAccent,
+                            ),
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedTextField(
+                            value = summaryTimeInput,
+                            onValueChange = { summaryTimeInput = it },
+                            label = { Text("Summary time (HH:mm)") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f),
+                        )
+                        Button(
+                            onClick = { onDailySummaryChange(settings.dailySummaryEnabled, summaryTimeInput.trim().ifEmpty { "08:00" }) },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colors.primaryAccent,
+                                contentColor = colors.onAccent,
+                            ),
+                        ) {
+                            Text("Save")
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "Android restores reminders after reboot. On Windows Desktop, background reminders cannot fire while the app is closed.",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.mutedText,
                     )
