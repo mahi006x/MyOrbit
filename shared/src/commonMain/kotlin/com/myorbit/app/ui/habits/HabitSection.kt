@@ -65,6 +65,9 @@ fun HabitsSection(
     onResumeHabit: (String) -> Unit,
     onArchiveHabit: (String) -> Unit,
     onDeleteHabit: (String) -> Unit,
+    scheduleSummaries: Map<String, HabitCardSummary> = emptyMap(),
+    onOpenDetail: ((HabitUiItem) -> Unit)? = null,
+    overrideFilteredHabits: List<HabitUiItem>? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = MyOrbitThemeTokens.colors
@@ -167,9 +170,12 @@ fun HabitsSection(
 
             else -> {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    uiState.filteredHabits.forEach { item ->
+                    val itemsToShow = overrideFilteredHabits ?: uiState.filteredHabits
+                    itemsToShow.forEach { item ->
                         HabitItemCard(
                             item = item,
+                            summary = scheduleSummaries[item.id],
+                            onClick = onOpenDetail?.let { cb -> { cb(item) } },
                             onLog = { onLogHabit(item) },
                             onHistory = { onShowHistory(item) },
                             onStatistics = { onShowStatistics(item) },
@@ -367,9 +373,19 @@ private fun HabitsEmptyCard(
     }
 }
 
+data class HabitCardSummary(
+    val scheduleLabel: String,
+    val currentStreak: Int,
+    val bestStreak: Int,
+    val weeklyCompleted: Int,
+    val weeklyTarget: Int,
+)
+
 @Composable
 private fun HabitItemCard(
     item: HabitUiItem,
+    summary: HabitCardSummary? = null,
+    onClick: (() -> Unit)? = null,
     onLog: () -> Unit,
     onHistory: () -> Unit,
     onStatistics: () -> Unit,
@@ -400,7 +416,10 @@ private fun HabitItemCard(
         OrbitCategoryColors.forCategory(item.category)
     }
 
-    OrbitCard(contentPadding = PaddingValues(16.dp)) {
+    OrbitCard(
+        contentPadding = PaddingValues(16.dp),
+        onClick = onClick,
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -426,10 +445,36 @@ private fun HabitItemCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "${item.category} · ${formatHabitTargetSummary(item)}",
+                    text = buildString {
+                        append(item.category)
+                        if (summary != null) {
+                            append(" · ")
+                            append(summary.scheduleLabel)
+                        }
+                        append(" · ")
+                        append(formatHabitTargetSummary(item))
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.secondaryText,
                 )
+                if (summary != null) {
+                    Spacer(Modifier.height(2.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Streak: ${summary.currentStreak}d",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = if (summary.currentStreak > 0) colors.primaryAccent else colors.mutedText,
+                        )
+                        Text(
+                            text = "Week: ${summary.weeklyCompleted}/${summary.weeklyTarget}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.secondaryText,
+                        )
+                    }
+                }
                 if (item.description.isNotBlank()) {
                     Text(
                         text = item.description,
