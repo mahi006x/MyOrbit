@@ -216,13 +216,21 @@ object InsightsCalculator {
             val isWeekly = sched?.frequency == HabitFrequency.TIMES_PER_WEEK
             val (hDone, hTot) = if (isWeekly) {
                 val target = sched.timesPerWeek ?: 1
-                val weeksInRange = countWeeksIntersecting(rangeStart, effectiveEnd).coerceAtLeast(1)
-                val eligible = target * weeksInRange
-                val done = logs.count { c ->
-                    val cd = runCatching { IsoDate.parse(c.date) }.getOrNull() ?: return@count false
-                    cd >= rangeStart && cd <= effectiveEnd && c.isCompleted
+                val schedStart = runCatching { IsoDate.parse(sched.startDate) }.getOrNull() ?: rangeStart
+                val schedEnd = sched.endDate?.let { runCatching { IsoDate.parse(it) }.getOrNull() } ?: effectiveEnd
+                val habitStart = if (schedStart > rangeStart) schedStart else rangeStart
+                val habitEnd = if (schedEnd < effectiveEnd) schedEnd else effectiveEnd
+                if (habitStart > habitEnd) {
+                    0 to 0
+                } else {
+                    val weeksInRange = countWeeksIntersecting(habitStart, habitEnd)
+                    val eligible = target * weeksInRange
+                    val done = logs.count { c ->
+                        val cd = runCatching { IsoDate.parse(c.date) }.getOrNull() ?: return@count false
+                        cd >= habitStart && cd <= habitEnd && c.isCompleted
+                    }
+                    done to eligible
                 }
-                done to eligible
             } else {
                 val days = if (rangeStart <= effectiveEnd) generateDates(rangeStart, effectiveEnd) else emptyList()
                 val scheduledDays = days.filter { isHabitScheduledOnDate(habit, sched, it) }

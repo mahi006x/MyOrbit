@@ -144,4 +144,41 @@ class InsightsCalculatorTest {
         )
         assertEquals(12, snap.trendPoints.size)
     }
+
+    @Test
+    fun yearRangeClampsTimesPerWeekToScheduleStartAndEndDates() {
+        val daily = Habit(id = "d", title = "Read", status = HabitStatus.ACTIVE, createdAt = 1L, updatedAt = 1L)
+        val weekly = Habit(id = "w", title = "Gym", status = HabitStatus.ACTIVE, createdAt = 1L, updatedAt = 1L)
+        val futureWeekly = Habit(id = "f", title = "Future", status = HabitStatus.ACTIVE, createdAt = 1L, updatedAt = 1L)
+        val dSched = HabitSchedule("sd", "d", HabitFrequency.DAILY, startDate = "2026-12-01", createdAt = 1L, updatedAt = 1L)
+        val wSched = HabitSchedule("sw", "w", HabitFrequency.TIMES_PER_WEEK, timesPerWeek = 3, startDate = "2026-12-01", createdAt = 1L, updatedAt = 1L)
+        val fSched = HabitSchedule("sf", "f", HabitFrequency.TIMES_PER_WEEK, timesPerWeek = 2, startDate = "2027-01-10", createdAt = 1L, updatedAt = 1L)
+        val logs = listOf(
+            HabitCompletion("c1", "d", "2026-12-28", 1.0, true, null, 1L, 1L),
+            HabitCompletion("c2", "d", "2026-12-29", 1.0, true, null, 1L, 1L),
+            HabitCompletion("c3", "d", "2026-12-31", 1.0, true, null, 1L, 1L),
+            HabitCompletion("c4", "w", "2026-12-28", 1.0, true, null, 1L, 1L),
+            HabitCompletion("c5", "w", "2026-12-30", 1.0, true, null, 1L, 1L),
+        )
+        val snap = InsightsCalculator.calculate(
+            range = InsightsRange.YEAR,
+            asOfDate = today,
+            habits = listOf(daily, weekly, futureWeekly),
+            schedulesByHabitId = mapOf("d" to dSched, "w" to wSched, "f" to fSched),
+            habitCompletions = logs,
+            tasks = emptyList(),
+            taskCompletions = emptyList(),
+        )
+        // Dec 1..31, 2026 intersects 5 ISO weeks => 5 * 3 = 15 (not 53 * 3 = 159)
+        val gymRow = snap.habitRows.first { it.habitId == "w" }
+        assertEquals(2, gymRow.completedCount)
+        assertEquals(15, gymRow.totalCount)
+        val futureRow = snap.habitRows.first { it.habitId == "f" }
+        assertEquals(0, futureRow.completedCount)
+        assertEquals(0, futureRow.totalCount)
+        assertNull(futureRow.completionPercent)
+        // Total = 31 (daily) + 15 (weekly) + 0 (future) = 46
+        assertEquals(5, snap.habitsCompleted)
+        assertEquals(46, snap.habitsTotal)
+    }
 }
