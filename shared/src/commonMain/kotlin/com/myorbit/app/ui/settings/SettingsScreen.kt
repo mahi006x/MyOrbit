@@ -1,0 +1,169 @@
+package com.myorbit.app.ui.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.myorbit.app.data.model.MyOrbitSettings
+import com.myorbit.app.data.model.OrbitAccentOption
+import com.myorbit.app.ui.theme.MyOrbitThemeTokens
+import com.myorbit.app.ui.theme.OrbitCard
+
+/**
+ * MyOrbit Settings screen opened from Today.
+ * Keeps the black obsidian dark theme locked and applies changes immediately.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SettingsScreen(
+    settings: MyOrbitSettings,
+    isExpandedWidth: Boolean,
+    onSelectAccent: (OrbitAccentOption) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MyOrbitThemeTokens.colors
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.primaryBackground),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) {
+                Text(
+                    text = "‹",
+                    style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Normal),
+                    color = colors.primaryAccent,
+                )
+            }
+            Text(
+                text = "Settings",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = colors.primaryText,
+            )
+        }
+
+        HorizontalDivider(color = colors.divider)
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = if (isExpandedWidth) 28.dp else 16.dp, vertical = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 760.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                // Phase 1: Accent Color
+                OrbitCard(contentPadding = PaddingValues(18.dp)) {
+                    Text(
+                        text = "Accent Color",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.primaryText,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Applied across all highlights, buttons, and active indicators.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.secondaryText,
+                    )
+                    Spacer(Modifier.height(14.dp))
+
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        OrbitAccentOption.entries.forEach { option ->
+                            val selected = settings.accent == option
+                            Column(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (selected) option.subtleColor else colors.elevatedSurface)
+                                    .then(
+                                        if (selected) {
+                                            Modifier.border(2.dp, option.primaryColor, RoundedCornerShape(12.dp))
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
+                                    .clickable { onSelectAccent(option) }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .clip(CircleShape)
+                                        .background(option.primaryColor),
+                                )
+                                Text(
+                                    text = option.label,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    ),
+                                    color = if (selected) option.primaryColor else colors.secondaryText,
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+
+                    Button(
+                        onClick = {},
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.primaryAccent,
+                            contentColor = colors.onAccent,
+                        ),
+                    ) {
+                        Text(
+                            text = "Active: ${settings.accent.label}",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

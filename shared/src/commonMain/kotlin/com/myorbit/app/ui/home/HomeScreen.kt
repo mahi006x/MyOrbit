@@ -46,9 +46,8 @@ import com.myorbit.app.util.CurrentDateTimeInfo
 @Composable
 fun HomeScreen(
     dateTimeInfo: CurrentDateTimeInfo,
-    isDarkTheme: Boolean,
     isExpandedWidth: Boolean,
-    onToggleTheme: () -> Unit,
+    onOpenSettings: () -> Unit,
     onNavigate: (MyOrbitDestination) -> Unit,
     habitRepository: HabitRepository? = null,
     taskRepository: TaskRepository? = null,
@@ -91,10 +90,9 @@ fun HomeScreen(
                 dateTimeInfo = dateTimeInfo,
                 selectedIsoDate = uiState.selectedDate.ifEmpty { dateTimeInfo.isoDate },
                 isViewingToday = uiState.isViewingToday || uiState.selectedDate.isEmpty(),
-                isDarkTheme = isDarkTheme,
                 onOpenDatePicker = { viewModel?.openDatePicker() },
                 onGoToToday = { viewModel?.goToToday() },
-                onToggleTheme = onToggleTheme,
+                onOpenSettings = onOpenSettings,
             )
 
             TodayDateSelector(

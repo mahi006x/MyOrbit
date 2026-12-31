@@ -65,10 +65,9 @@ fun TodayHeader(
     dateTimeInfo: CurrentDateTimeInfo,
     selectedIsoDate: String,
     isViewingToday: Boolean,
-    isDarkTheme: Boolean,
     onOpenDatePicker: () -> Unit,
     onGoToToday: () -> Unit,
-    onToggleTheme: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MyOrbitThemeTokens.colors
@@ -136,10 +135,10 @@ fun TodayHeader(
                 onClick = onOpenDatePicker,
             )
             HeaderIconAction(
-                icon = if (isDarkTheme) MyOrbitIcons.Sun else MyOrbitIcons.Moon,
-                contentDescription = if (isDarkTheme) "Switch to light theme" else "Switch to dark theme",
-                tint = if (isDarkTheme) colors.warning else colors.primaryAccent,
-                onClick = onToggleTheme,
+                icon = MyOrbitIcons.Settings,
+                contentDescription = "Open settings",
+                tint = colors.secondaryText,
+                onClick = onOpenSettings,
             )
         }
     }

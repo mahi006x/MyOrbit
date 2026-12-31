@@ -574,6 +574,42 @@ object MyOrbitIcons {
         }
     }
 
+    val Settings: ImageVector by lazy {
+        outlineIcon("Settings") {
+            path(
+                stroke = strokeColor,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(12f, 9f)
+                arcToRelative(3f, 3f, 0f, true, false, 0f, 6f)
+                arcToRelative(3f, 3f, 0f, true, false, 0f, -6f)
+                moveTo(19.4f, 15f)
+                lineTo(21f, 12f)
+                lineTo(19.4f, 9f)
+                lineTo(19.8f, 6.2f)
+                lineTo(17.1f, 4.6f)
+                lineTo(14.5f, 5.5f)
+                lineTo(12f, 3.5f)
+                lineTo(9.5f, 5.5f)
+                lineTo(6.9f, 4.6f)
+                lineTo(4.2f, 6.2f)
+                lineTo(4.6f, 9f)
+                lineTo(3f, 12f)
+                lineTo(4.6f, 15f)
+                lineTo(4.2f, 17.8f)
+                lineTo(6.9f, 19.4f)
+                lineTo(9.5f, 18.5f)
+                lineTo(12f, 20.5f)
+                lineTo(14.5f, 18.5f)
+                lineTo(17.1f, 19.4f)
+                lineTo(19.8f, 17.8f)
+                close()
+            }
+        }
+    }
+
     val ChevronRight: ImageVector by lazy {
         outlineIcon("ChevronRight") {
             path(

@@ -2,17 +2,19 @@ package com.myorbit.app
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.myorbit.app.data.model.MyOrbitSettings
 import com.myorbit.app.di.MyOrbitDependencies
 import com.myorbit.app.ui.categories.CategoriesScreen
 import com.myorbit.app.ui.home.HomeScreen
@@ -21,19 +23,26 @@ import com.myorbit.app.ui.navigation.MyOrbitNavigationShell
 import com.myorbit.app.ui.screens.InsightsScreen
 import com.myorbit.app.ui.screens.TasksScreen
 import com.myorbit.app.ui.screens.TrackScreen
+import com.myorbit.app.ui.settings.SettingsScreen
 import com.myorbit.app.ui.theme.MyOrbitTheme
+import com.myorbit.app.util.currentTimeMillis
 import com.myorbit.app.util.getCurrentDateTimeInfo
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 @Preview
 fun App(
     dependencies: MyOrbitDependencies? = null,
 ) {
-    // Dark obsidian theme with magenta/pink accents is the default MyOrbit appearance.
-    var isDarkTheme by remember { mutableStateOf(true) }
+    val scope = rememberCoroutineScope()
     var selectedDestination by remember { mutableStateOf(MyOrbitDestination.Today) }
+    var showSettings by remember { mutableStateOf(false) }
     var dateTimeInfo by remember { mutableStateOf(getCurrentDateTimeInfo()) }
+
+    val settingsFlow = remember(dependencies) { dependencies?.settingsRepository?.observeSettings() }
+    val settings by (settingsFlow?.collectAsState(initial = MyOrbitSettings())
+        ?: remember { mutableStateOf(MyOrbitSettings()) })
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -42,47 +51,61 @@ fun App(
         }
     }
 
-    MyOrbitTheme(darkTheme = isDarkTheme) {
+    MyOrbitTheme(accent = settings.accent) {
         Surface(modifier = Modifier.fillMaxSize()) {
             MyOrbitNavigationShell(
                 selectedDestination = selectedDestination,
-                onDestinationSelected = { selectedDestination = it },
+                onDestinationSelected = {
+                    showSettings = false
+                    selectedDestination = it
+                },
             ) { isExpandedWidth ->
-                Crossfade(
-                    targetState = selectedDestination,
-                    animationSpec = tween(durationMillis = 180),
-                    label = "DestinationCrossfade",
-                ) { destination ->
-                    when (destination) {
-                        MyOrbitDestination.Today -> HomeScreen(
-                            dateTimeInfo = dateTimeInfo,
-                            isDarkTheme = isDarkTheme,
-                            isExpandedWidth = isExpandedWidth,
-                            onToggleTheme = { isDarkTheme = !isDarkTheme },
-                            onNavigate = { target -> selectedDestination = target },
-                            habitRepository = dependencies?.habitRepository,
-                            taskRepository = dependencies?.taskRepository,
-                        )
+                if (showSettings) {
+                    SettingsScreen(
+                        settings = settings,
+                        isExpandedWidth = isExpandedWidth,
+                        onSelectAccent = { option ->
+                            val repo = dependencies?.settingsRepository ?: return@SettingsScreen
+                            scope.launch { repo.setAccent(option, currentTimeMillis()) }
+                        },
+                        onBack = { showSettings = false },
+                    )
+                } else {
+                    Crossfade(
+                        targetState = selectedDestination,
+                        animationSpec = tween(durationMillis = 180),
+                        label = "DestinationCrossfade",
+                    ) { destination ->
+                        when (destination) {
+                            MyOrbitDestination.Today -> HomeScreen(
+                                dateTimeInfo = dateTimeInfo,
+                                isExpandedWidth = isExpandedWidth,
+                                onOpenSettings = { showSettings = true },
+                                onNavigate = { target -> selectedDestination = target },
+                                habitRepository = dependencies?.habitRepository,
+                                taskRepository = dependencies?.taskRepository,
+                            )
 
-                        MyOrbitDestination.Habits -> TrackScreen(
-                            isExpandedWidth = isExpandedWidth,
-                            habitRepository = dependencies?.habitRepository,
-                        )
+                            MyOrbitDestination.Habits -> TrackScreen(
+                                isExpandedWidth = isExpandedWidth,
+                                habitRepository = dependencies?.habitRepository,
+                            )
 
-                        MyOrbitDestination.Tasks -> TasksScreen(
-                            isExpandedWidth = isExpandedWidth,
-                            taskRepository = dependencies?.taskRepository,
-                        )
+                            MyOrbitDestination.Tasks -> TasksScreen(
+                                isExpandedWidth = isExpandedWidth,
+                                taskRepository = dependencies?.taskRepository,
+                            )
 
-                        MyOrbitDestination.Categories -> CategoriesScreen(
-                            isExpandedWidth = isExpandedWidth,
-                            onBack = { selectedDestination = MyOrbitDestination.Today },
-                            categoryRepository = dependencies?.categoryRepository,
-                            habitRepository = dependencies?.habitRepository,
-                            taskRepository = dependencies?.taskRepository,
-                        )
+                            MyOrbitDestination.Categories -> CategoriesScreen(
+                                isExpandedWidth = isExpandedWidth,
+                                onBack = { selectedDestination = MyOrbitDestination.Today },
+                                categoryRepository = dependencies?.categoryRepository,
+                                habitRepository = dependencies?.habitRepository,
+                                taskRepository = dependencies?.taskRepository,
+                            )
 
-                        MyOrbitDestination.Insights -> InsightsScreen(isExpandedWidth = isExpandedWidth)
+                            MyOrbitDestination.Insights -> InsightsScreen(isExpandedWidth = isExpandedWidth)
+                        }
                     }
                 }
             }
