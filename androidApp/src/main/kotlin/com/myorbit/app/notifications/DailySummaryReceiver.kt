@@ -12,6 +12,26 @@ import androidx.core.content.ContextCompat
 
 class DailySummaryReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
+        val title = intent?.getStringExtra(NotificationScheduler.EXTRA_TITLE) ?: "MyOrbit Daily Summary"
+        val body = intent?.getStringExtra(NotificationScheduler.EXTRA_BODY) ?: "Check today's scheduled habits and tasks."
+        val notifId = intent?.getIntExtra(
+            NotificationScheduler.EXTRA_NOTIFICATION_ID,
+            NotificationScheduler.SUMMARY_REQUEST_CODE,
+        ) ?: NotificationScheduler.SUMMARY_REQUEST_CODE
+        val timeHhMm = intent?.getStringExtra(NotificationScheduler.EXTRA_TIME_HH_MM)
+
+        // Reschedule the next day's exact alarm so repeating reminders stay exact.
+        if (!timeHhMm.isNullOrBlank()) {
+            NotificationScheduler.scheduleExactDaily(
+                context = context.applicationContext,
+                requestCode = notifId,
+                timeHhMm = timeHhMm,
+                title = title,
+                body = body,
+                forceNextDay = true,
+            )
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
                 context,
@@ -20,16 +40,12 @@ class DailySummaryReceiver : BroadcastReceiver() {
             if (!granted) return
         }
 
-        val title = intent?.getStringExtra(NotificationScheduler.EXTRA_TITLE) ?: "MyOrbit Daily Summary"
-        val body = intent?.getStringExtra(NotificationScheduler.EXTRA_BODY) ?: "Check today's scheduled habits and tasks."
-        val notifId = intent?.getIntExtra(NotificationScheduler.EXTRA_NOTIFICATION_ID, NotificationScheduler.SUMMARY_REQUEST_CODE)
-            ?: NotificationScheduler.SUMMARY_REQUEST_CODE
-
         NotificationScheduler.ensureChannel(context)
         val notification = NotificationCompat.Builder(context, NotificationScheduler.CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(title)
             .setContentText(body)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .build()
 
