@@ -1,0 +1,32 @@
+-- Migration from schema version 1 to version 2: add task and task_completion tables
+CREATE TABLE task (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    scheduled_date TEXT NOT NULL,
+    due_time TEXT,
+    priority TEXT NOT NULL DEFAULT 'MEDIUM',
+    category TEXT NOT NULL DEFAULT 'General',
+    recurrence_type TEXT NOT NULL DEFAULT 'NONE',
+    is_completed INTEGER NOT NULL DEFAULT 0,
+    completed_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_task_scheduled_date ON task(scheduled_date);
+CREATE INDEX idx_task_recurrence ON task(recurrence_type);
+
+CREATE TABLE task_completion (
+    id TEXT NOT NULL PRIMARY KEY,
+    task_id TEXT NOT NULL REFERENCES task(id) ON DELETE CASCADE,
+    completed_date TEXT NOT NULL,
+    is_completed INTEGER NOT NULL DEFAULT 1,
+    completed_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    UNIQUE(task_id, completed_date)
+);
+
+CREATE INDEX idx_task_completion_date ON task_completion(completed_date);
+CREATE INDEX idx_task_completion_task_date ON task_completion(task_id, completed_date);

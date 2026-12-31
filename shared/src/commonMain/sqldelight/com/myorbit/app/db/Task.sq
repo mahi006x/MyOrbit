@@ -1,0 +1,95 @@
+-- Task definitions with optional due time, priority, category, and recurrence rule
+CREATE TABLE task (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    scheduled_date TEXT NOT NULL,
+    due_time TEXT,
+    priority TEXT NOT NULL DEFAULT 'MEDIUM',
+    category TEXT NOT NULL DEFAULT 'General',
+    recurrence_type TEXT NOT NULL DEFAULT 'NONE',
+    is_completed INTEGER NOT NULL DEFAULT 0,
+    completed_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_task_scheduled_date ON task(scheduled_date);
+CREATE INDEX idx_task_recurrence ON task(recurrence_type);
+
+-- Per-date completion records for recurring tasks (one row per task per ISO date YYYY-MM-DD)
+CREATE TABLE task_completion (
+    id TEXT NOT NULL PRIMARY KEY,
+    task_id TEXT NOT NULL REFERENCES task(id) ON DELETE CASCADE,
+    completed_date TEXT NOT NULL,
+    is_completed INTEGER NOT NULL DEFAULT 1,
+    completed_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    UNIQUE(task_id, completed_date)
+);
+
+CREATE INDEX idx_task_completion_date ON task_completion(completed_date);
+CREATE INDEX idx_task_completion_task_date ON task_completion(task_id, completed_date);
+
+-- Task queries
+insertTask:
+INSERT INTO task (
+    id, title, description, scheduled_date, due_time, priority, category,
+    recurrence_type, is_completed, completed_at, created_at, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateTask:
+UPDATE task
+SET title = ?,
+    description = ?,
+    scheduled_date = ?,
+    due_time = ?,
+    priority = ?,
+    category = ?,
+    recurrence_type = ?,
+    updated_at = ?
+WHERE id = ?;
+
+updateTaskCompletion:
+UPDATE task
+SET is_completed = ?,
+    completed_at = ?,
+    updated_at = ?
+WHERE id = ?;
+
+deleteTaskById:
+DELETE FROM task
+WHERE id = ?;
+
+selectTaskById:
+SELECT *
+FROM task
+WHERE id = ?;
+
+selectAllTasks:
+SELECT *
+FROM task
+ORDER BY scheduled_date ASC, due_time ASC, created_at ASC;
+
+-- Recurring completion queries
+upsertTaskCompletion:
+INSERT INTO task_completion (
+    id, task_id, completed_date, is_completed, completed_at, created_at, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(task_id, completed_date) DO UPDATE SET
+    is_completed = excluded.is_completed,
+    completed_at = excluded.completed_at,
+    updated_at = excluded.updated_at;
+
+selectTaskCompletionsForDate:
+SELECT *
+FROM task_completion
+WHERE completed_date = ?
+ORDER BY created_at ASC;
+
+selectTaskCompletionsForTask:
+SELECT *
+FROM task_completion
+WHERE task_id = ?
+ORDER BY completed_date DESC;

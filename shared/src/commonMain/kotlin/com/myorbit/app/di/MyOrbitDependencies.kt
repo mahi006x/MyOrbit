@@ -4,6 +4,8 @@ import app.cash.sqldelight.db.SqlDriver
 import com.myorbit.app.data.db.DatabaseDriverFactory
 import com.myorbit.app.data.repository.HabitRepository
 import com.myorbit.app.data.repository.SqlDelightHabitRepository
+import com.myorbit.app.data.repository.SqlDelightTaskRepository
+import com.myorbit.app.data.repository.TaskRepository
 import com.myorbit.app.db.MyOrbitDatabase
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +23,7 @@ class MyOrbitDependencies private constructor(
     private val driver: SqlDriver,
     val database: MyOrbitDatabase,
     val habitRepository: HabitRepository,
+    val taskRepository: TaskRepository,
 ) {
     fun close() {
         driver.close()
@@ -44,10 +47,15 @@ class MyOrbitDependencies private constructor(
                     database = database,
                     ioDispatcher = ioDispatcher,
                 )
+                val taskRepository: TaskRepository = SqlDelightTaskRepository(
+                    database = database,
+                    ioDispatcher = ioDispatcher,
+                )
                 return MyOrbitDependencies(
                     driver = driver,
                     database = database,
                     habitRepository = habitRepository,
+                    taskRepository = taskRepository,
                 )
             } catch (e: Throwable) {
                 try {

@@ -14,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.myorbit.app.di.MyOrbitDependencies
-import com.myorbit.app.ui.home.HomeDashboardState
 import com.myorbit.app.ui.home.HomeScreen
 import com.myorbit.app.ui.navigation.MyOrbitDestination
 import com.myorbit.app.ui.navigation.MyOrbitNavigationShell
@@ -34,7 +33,6 @@ fun App(
     // Dark obsidian theme with magenta/pink accents is the default MyOrbit appearance.
     var isDarkTheme by remember { mutableStateOf(true) }
     var selectedDestination by remember { mutableStateOf(MyOrbitDestination.Home) }
-    var dashboardState by remember { mutableStateOf(HomeDashboardState()) }
     var dateTimeInfo by remember { mutableStateOf(getCurrentDateTimeInfo()) }
 
     LaunchedEffect(Unit) {
@@ -57,23 +55,13 @@ fun App(
                 ) { destination ->
                     when (destination) {
                         MyOrbitDestination.Home -> HomeScreen(
-                            state = dashboardState,
                             dateTimeInfo = dateTimeInfo,
                             isDarkTheme = isDarkTheme,
                             isExpandedWidth = isExpandedWidth,
                             onToggleTheme = { isDarkTheme = !isDarkTheme },
-                            onTogglePriority = { id ->
-                                dashboardState = dashboardState.copy(
-                                    priorities = dashboardState.priorities.map { item ->
-                                        if (item.id == id) {
-                                            item.copy(isCompleted = !item.isCompleted)
-                                        } else {
-                                            item
-                                        }
-                                    },
-                                )
-                            },
                             onNavigate = { target -> selectedDestination = target },
+                            habitRepository = dependencies?.habitRepository,
+                            taskRepository = dependencies?.taskRepository,
                         )
 
                         MyOrbitDestination.Track -> TrackScreen(
