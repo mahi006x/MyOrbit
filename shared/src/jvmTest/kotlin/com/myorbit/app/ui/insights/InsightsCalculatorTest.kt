@@ -143,6 +143,9 @@ class InsightsCalculatorTest {
             taskCompletions = emptyList(),
         )
         assertEquals(12, snap.trendPoints.size)
+        assertEquals(365, snap.heatmapDays.size)
+        assertEquals(IsoDate(2026, 1, 1), snap.heatmapDays.first().date)
+        assertEquals(IsoDate(2026, 12, 31), snap.heatmapDays.last().date)
     }
 
     @Test

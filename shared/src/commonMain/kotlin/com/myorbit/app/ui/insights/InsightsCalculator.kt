@@ -179,17 +179,13 @@ object InsightsCalculator {
             allRangeDays
         }
 
-        // Heatmap always displays up to current month grid (for Week/Month) or last 35 days (for Year)
+        // Heatmap displays the full month grid (for Week/Month) or the full year (for Year)
         val heatmapDays = when (range) {
-            InsightsRange.MONTH -> allRangeDays
+            InsightsRange.MONTH, InsightsRange.YEAR -> allRangeDays
             InsightsRange.WEEK -> {
                 val mStart = IsoDate(asOfDate.year, asOfDate.month, 1)
                 val mEnd = IsoDate(asOfDate.year, asOfDate.month, IsoDate.daysInMonth(asOfDate.year, asOfDate.month))
                 computeSimpleDayPoints(mStart, mEnd, asOfDate, activeHabits, schedulesByHabitId, hCompByDate, tasks, tCompByDate)
-            }
-            InsightsRange.YEAR -> {
-                val hStart = asOfDate.minusDays(34)
-                computeSimpleDayPoints(hStart, asOfDate, asOfDate, activeHabits, schedulesByHabitId, hCompByDate, tasks, tCompByDate)
             }
         }
 

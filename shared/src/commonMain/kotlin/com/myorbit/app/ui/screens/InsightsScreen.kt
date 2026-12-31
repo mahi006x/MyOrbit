@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -213,11 +215,11 @@ fun InsightsScreen(
                             verticalAlignment = Alignment.Top,
                         ) {
                             CompletionTrendCard(snapshot.trendPoints, Modifier.weight(1f))
-                            CalendarHeatmapCard(snapshot.heatmapDays, Modifier.weight(1f))
+                            CalendarHeatmapCard(snapshot.heatmapDays, snapshot.range, Modifier.weight(1f))
                         }
                     } else {
                         CompletionTrendCard(snapshot.trendPoints)
-                        CalendarHeatmapCard(snapshot.heatmapDays)
+                        CalendarHeatmapCard(snapshot.heatmapDays, snapshot.range)
                     }
 
                     // Per-habit breakdown
@@ -387,49 +389,129 @@ private fun CompletionTrendCard(
 @Composable
 private fun CalendarHeatmapCard(
     days: List<InsightsDayPoint>,
+    range: InsightsRange,
     modifier: Modifier = Modifier,
 ) {
     val colors = MyOrbitThemeTokens.colors
     OrbitCard(modifier = modifier, contentPadding = PaddingValues(16.dp)) {
         Text(
-            text = "Daily Heatmap",
+            text = if (range == InsightsRange.YEAR) "Yearly Heatmap" else "Daily Heatmap",
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
             color = colors.primaryText,
         )
         Spacer(Modifier.height(12.dp))
-        val rows = days.chunked(7)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            rows.forEach { week ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    week.forEach { d ->
-                        val cellColor = when {
-                            d.isFuture || d.total == 0 -> colors.elevatedSurface
-                            (d.percent ?: 0.0) >= 100.0 -> colors.primaryAccent
-                            (d.percent ?: 0.0) >= 60.0 -> colors.primaryAccent.copy(alpha = 0.65f)
-                            (d.percent ?: 0.0) > 0.0 -> colors.primaryAccent.copy(alpha = 0.35f)
-                            else -> colors.errorContainer
+        if (range == InsightsRange.YEAR && days.isNotEmpty()) {
+            YearlyHeatmapGrid(days = days)
+        } else {
+            val rows = days.chunked(7)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                rows.forEach { week ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        week.forEach { d ->
+                            val cellColor = heatmapCellColor(d, colors)
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(26.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(cellColor),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = d.date.day.toString(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (!d.isFuture && (d.percent ?: 0.0) >= 60.0) colors.onAccent else colors.mutedText,
+                                )
+                            }
                         }
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(26.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(cellColor),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = d.date.day.toString(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (!d.isFuture && (d.percent ?: 0.0) >= 60.0) colors.onAccent else colors.mutedText,
-                            )
+                        repeat(7 - week.size) {
+                            Spacer(Modifier.weight(1f))
                         }
                     }
-                    repeat(7 - week.size) {
-                        Spacer(Modifier.weight(1f))
-                    }
+                }
+            }
+        }
+    }
+}
+
+private fun heatmapCellColor(
+    d: InsightsDayPoint,
+    colors: com.myorbit.app.ui.theme.MyOrbitColors,
+): Color = when {
+    d.isFuture || d.total == 0 -> colors.elevatedSurface
+    (d.percent ?: 0.0) >= 100.0 -> colors.primaryAccent
+    (d.percent ?: 0.0) >= 60.0 -> colors.primaryAccent.copy(alpha = 0.65f)
+    (d.percent ?: 0.0) > 0.0 -> colors.primaryAccent.copy(alpha = 0.35f)
+    else -> colors.errorContainer
+}
+
+@Composable
+private fun YearlyHeatmapGrid(days: List<InsightsDayPoint>) {
+    val colors = MyOrbitThemeTokens.colors
+    val firstDayOffset = remember(days) {
+        days.firstOrNull()?.date?.dayOfWeekIso()?.minus(1) ?: 0
+    }
+    val totalCols = remember(days, firstDayOffset) {
+        ((firstDayOffset + days.size + 6) / 7).coerceAtLeast(1)
+    }
+    val monthMarkers = remember(days, firstDayOffset) {
+        val seen = mutableSetOf<Int>()
+        buildList {
+            days.forEachIndexed { idx, point ->
+                if (seen.add(point.date.month)) {
+                    val col = (firstDayOffset + idx) / 7
+                    add(col to point.label)
+                }
+            }
+        }
+    }
+    val cellColors = days.map { heatmapCellColor(it, colors) }
+    val gapDp = 2.dp
+
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val cellSizeDp = ((maxWidth - gapDp * (totalCols - 1)) / totalCols).coerceAtLeast(2.dp)
+        val gridHeightDp = cellSizeDp * 7 + gapDp * 6
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(14.dp),
+            ) {
+                monthMarkers.forEach { (col, label) ->
+                    val xOffset = (cellSizeDp + gapDp) * col
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.mutedText,
+                        maxLines = 1,
+                        modifier = Modifier.offset(x = xOffset),
+                    )
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(gridHeightDp),
+            ) {
+                val gapPx = gapDp.toPx()
+                val cellPx = ((size.width - gapPx * (totalCols - 1)) / totalCols).coerceAtLeast(1f)
+                val corner = CornerRadius((cellPx * 0.25f).coerceIn(1f, 3f))
+                cellColors.forEachIndexed { idx, color ->
+                    val slot = firstDayOffset + idx
+                    val col = slot / 7
+                    val row = slot % 7
+                    val x = col * (cellPx + gapPx)
+                    val y = row * (cellPx + gapPx)
+                    drawRoundRect(
+                        color = color,
+                        topLeft = Offset(x, y),
+                        size = Size(cellPx, cellPx),
+                        cornerRadius = corner,
+                    )
                 }
             }
         }
@@ -485,6 +567,8 @@ private fun HabitBreakdownCard(rows: List<HabitInsightRow>) {
                         progress = { ((row.completionPercent ?: 0.0) / 100.0).coerceIn(0.0, 1.0).toFloat() },
                         color = colors.primaryAccent,
                         trackColor = colors.elevatedSurface,
+                        drawStopIndicator = {},
+                        gapSize = 0.dp,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(6.dp)
@@ -533,6 +617,8 @@ private fun TaskCategoryCard(
                         progress = { (cat.percent / 100.0).coerceIn(0.0, 1.0).toFloat() },
                         color = colors.primaryAccent,
                         trackColor = colors.elevatedSurface,
+                        drawStopIndicator = {},
+                        gapSize = 0.dp,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(6.dp)
@@ -581,6 +667,8 @@ private fun TaskPriorityCard(
                     progress = { (p.percent / 100.0).coerceIn(0.0, 1.0).toFloat() },
                     color = tint,
                     trackColor = colors.elevatedSurface,
+                    drawStopIndicator = {},
+                    gapSize = 0.dp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(6.dp)
