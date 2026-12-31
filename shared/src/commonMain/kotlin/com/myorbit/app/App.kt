@@ -198,7 +198,11 @@ fun App(
                                 taskRepository = dependencies?.taskRepository,
                             )
 
-                            MyOrbitDestination.Insights -> InsightsScreen(isExpandedWidth = isExpandedWidth)
+                            MyOrbitDestination.Insights -> InsightsScreen(
+                                isExpandedWidth = isExpandedWidth,
+                                habitRepository = dependencies?.habitRepository,
+                                taskRepository = dependencies?.taskRepository,
+                            )
                         }
                     }
                 }
