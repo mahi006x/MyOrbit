@@ -8,7 +8,7 @@ fun InsightsScreen(isExpandedWidth: Boolean) {
     PlaceholderScreen(
         title = "Insights",
         subtitle = "Cross-module analytics, heatmaps & reports",
-        icon = MyOrbitIcons.Insights,
+        icon = MyOrbitIcons.ChartCombined,
         isExpandedWidth = isExpandedWidth,
         plannedItems = listOf(
             "Consistency Heatmaps" to "Visualize daily streaks and completion density across months.",

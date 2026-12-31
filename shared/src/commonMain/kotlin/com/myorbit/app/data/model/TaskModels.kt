@@ -40,6 +40,7 @@ data class TaskItem(
     val dueTime: String? = null,
     val priority: TaskPriority = TaskPriority.MEDIUM,
     val category: String = "General",
+    val categoryId: String? = null,
     val recurrence: TaskRecurrence = TaskRecurrence.NONE,
     val isCompleted: Boolean = false,
     val completedAt: Long? = null,

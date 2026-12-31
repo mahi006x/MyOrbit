@@ -14,6 +14,7 @@ data class Habit(
     val title: String,
     val description: String = "",
     val category: String = "General",
+    val categoryId: String? = null,
     val type: HabitType = HabitType.BOOLEAN,
     val isAvoidance: Boolean = false,
     val targetValue: Double = if (isAvoidance) 0.0 else 1.0,

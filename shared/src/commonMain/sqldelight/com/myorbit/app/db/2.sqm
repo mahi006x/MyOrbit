@@ -1,0 +1,13 @@
+-- Migration from schema version 2 to version 3: add category table
+CREATE TABLE category (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    icon_key TEXT NOT NULL DEFAULT 'more',
+    color_hex TEXT NOT NULL DEFAULT '#E91E63',
+    is_default INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_category_default_sort ON category(is_default, sort_order, name);

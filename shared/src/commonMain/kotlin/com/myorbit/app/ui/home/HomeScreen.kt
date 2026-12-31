@@ -201,7 +201,7 @@ fun HomeScreen(
                             completedCount = uiState.completedHabitCount,
                             onQuickAction = { viewModel?.onHabitQuickAction(it) },
                             onOpenLog = { viewModel?.openLogDialog(it) },
-                            onOpenTrack = { onNavigate(MyOrbitDestination.Track) },
+                            onOpenTrack = { onNavigate(MyOrbitDestination.Habits) },
                         )
                         if (uiState.weeklyHabits.isNotEmpty()) {
                             WeeklyTargetsCard(
@@ -225,7 +225,7 @@ fun HomeScreen(
                     completedCount = uiState.completedHabitCount,
                     onQuickAction = { viewModel?.onHabitQuickAction(it) },
                     onOpenLog = { viewModel?.openLogDialog(it) },
-                    onOpenTrack = { onNavigate(MyOrbitDestination.Track) },
+                    onOpenTrack = { onNavigate(MyOrbitDestination.Habits) },
                 )
                 if (uiState.weeklyHabits.isNotEmpty()) {
                     WeeklyTargetsCard(
@@ -250,7 +250,7 @@ fun HomeScreen(
                 if (viewModel != null && taskRepository != null) {
                     viewModel.openAddTaskDialog()
                 } else {
-                    onNavigate(MyOrbitDestination.Track)
+                    onNavigate(MyOrbitDestination.Habits)
                 }
             },
             shape = RoundedCornerShape(16.dp),

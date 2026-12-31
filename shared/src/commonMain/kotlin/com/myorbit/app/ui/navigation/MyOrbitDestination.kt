@@ -3,13 +3,17 @@ package com.myorbit.app.ui.navigation
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.myorbit.app.ui.theme.MyOrbitIcons
 
+/**
+ * The five primary navigation destinations for MyOrbit.
+ * Every destination uses a unique, distinct icon.
+ */
 enum class MyOrbitDestination(
     val label: String,
     val icon: ImageVector,
 ) {
-    Home(label = "Home", icon = MyOrbitIcons.Home),
-    Track(label = "Track", icon = MyOrbitIcons.Track),
-    Plan(label = "Plan", icon = MyOrbitIcons.Plan),
-    Insights(label = "Insights", icon = MyOrbitIcons.Insights),
-    More(label = "More", icon = MyOrbitIcons.More),
+    Today(label = "Today", icon = MyOrbitIcons.Sun),
+    Habits(label = "Habits", icon = MyOrbitIcons.Repeat),
+    Tasks(label = "Tasks", icon = MyOrbitIcons.CheckSquare),
+    Categories(label = "Categories", icon = MyOrbitIcons.More),
+    Insights(label = "Insights", icon = MyOrbitIcons.ChartCombined),
 }

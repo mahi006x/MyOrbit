@@ -524,6 +524,56 @@ object MyOrbitIcons {
         }
     }
 
+    val Repeat: ImageVector by lazy {
+        outlineIcon("Repeat") {
+            path(
+                stroke = strokeColor,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(17f, 2f)
+                lineTo(21f, 6f)
+                lineTo(17f, 10f)
+                moveTo(3f, 11f)
+                verticalLineTo(9f)
+                arcToRelative(3f, 3f, 0f, false, true, 3f, -3f)
+                horizontalLineTo(21f)
+                moveTo(7f, 22f)
+                lineTo(3f, 18f)
+                lineTo(7f, 14f)
+                moveTo(21f, 13f)
+                verticalLineTo(15f)
+                arcToRelative(3f, 3f, 0f, false, true, -3f, 3f)
+                horizontalLineTo(3f)
+            }
+        }
+    }
+
+    val ChartCombined: ImageVector by lazy {
+        outlineIcon("ChartCombined") {
+            path(
+                stroke = strokeColor,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(4f, 19f)
+                verticalLineTo(15f)
+                moveTo(9f, 19f)
+                verticalLineTo(13f)
+                moveTo(14f, 19f)
+                verticalLineTo(11f)
+                moveTo(19f, 19f)
+                verticalLineTo(9f)
+                moveTo(3f, 11f)
+                lineTo(9f, 6f)
+                lineTo(14f, 9f)
+                lineTo(21f, 4f)
+            }
+        }
+    }
+
     val ChevronRight: ImageVector by lazy {
         outlineIcon("ChevronRight") {
             path(

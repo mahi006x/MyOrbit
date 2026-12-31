@@ -2,7 +2,9 @@ package com.myorbit.app.di
 
 import app.cash.sqldelight.db.SqlDriver
 import com.myorbit.app.data.db.DatabaseDriverFactory
+import com.myorbit.app.data.repository.CategoryRepository
 import com.myorbit.app.data.repository.HabitRepository
+import com.myorbit.app.data.repository.SqlDelightCategoryRepository
 import com.myorbit.app.data.repository.SqlDelightHabitRepository
 import com.myorbit.app.data.repository.SqlDelightTaskRepository
 import com.myorbit.app.data.repository.TaskRepository
@@ -24,6 +26,7 @@ class MyOrbitDependencies private constructor(
     val database: MyOrbitDatabase,
     val habitRepository: HabitRepository,
     val taskRepository: TaskRepository,
+    val categoryRepository: CategoryRepository,
 ) {
     fun close() {
         driver.close()
@@ -51,11 +54,16 @@ class MyOrbitDependencies private constructor(
                     database = database,
                     ioDispatcher = ioDispatcher,
                 )
+                val categoryRepository: CategoryRepository = SqlDelightCategoryRepository(
+                    database = database,
+                    ioDispatcher = ioDispatcher,
+                )
                 return MyOrbitDependencies(
                     driver = driver,
                     database = database,
                     habitRepository = habitRepository,
                     taskRepository = taskRepository,
+                    categoryRepository = categoryRepository,
                 )
             } catch (e: Throwable) {
                 try {

@@ -1,0 +1,22 @@
+-- Migration from schema version 3 to version 4: add stable category_id to habit and task
+ALTER TABLE habit ADD COLUMN category_id TEXT;
+ALTER TABLE task ADD COLUMN category_id TEXT;
+
+CREATE INDEX idx_habit_category_id ON habit(category_id);
+CREATE INDEX idx_task_category_id ON task(category_id);
+
+-- Backfill existing habit rows without losing any user data
+UPDATE habit
+SET category_id = COALESCE(
+    (SELECT c.id FROM category c WHERE LOWER(TRIM(c.name)) = LOWER(TRIM(habit.category)) LIMIT 1),
+    'default-other'
+)
+WHERE category_id IS NULL;
+
+-- Backfill existing task rows without losing any user data
+UPDATE task
+SET category_id = COALESCE(
+    (SELECT c.id FROM category c WHERE LOWER(TRIM(c.name)) = LOWER(TRIM(task.category)) LIMIT 1),
+    'default-other'
+)
+WHERE category_id IS NULL;

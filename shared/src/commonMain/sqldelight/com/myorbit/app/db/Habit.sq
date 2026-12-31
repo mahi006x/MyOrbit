@@ -4,6 +4,7 @@ CREATE TABLE habit (
     title TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT '',
     category TEXT NOT NULL DEFAULT 'General',
+    category_id TEXT,
     habit_type TEXT NOT NULL DEFAULT 'BOOLEAN',
     is_avoidance INTEGER NOT NULL DEFAULT 0,
     target_value REAL NOT NULL DEFAULT 1.0,
@@ -18,6 +19,7 @@ CREATE TABLE habit (
 );
 
 CREATE INDEX idx_habit_status ON habit(status, sort_order);
+CREATE INDEX idx_habit_category_id ON habit(category_id);
 
 -- Recurrence and reminder schedule rules linked to a habit
 CREATE TABLE habit_schedule (
@@ -54,15 +56,16 @@ CREATE INDEX idx_habit_completion_habit_date ON habit_completion(habit_id, compl
 -- Habit queries
 insertHabit:
 INSERT INTO habit (
-    id, title, description, category, habit_type, is_avoidance, target_value, unit,
+    id, title, description, category, category_id, habit_type, is_avoidance, target_value, unit,
     color_key, icon_key, status, sort_order, created_at, updated_at, archived_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 updateHabit:
 UPDATE habit
 SET title = ?,
     description = ?,
     category = ?,
+    category_id = ?,
     habit_type = ?,
     is_avoidance = ?,
     target_value = ?,
@@ -72,6 +75,13 @@ SET title = ?,
     sort_order = ?,
     updated_at = ?
 WHERE id = ?;
+
+reassignHabitCategory:
+UPDATE habit
+SET category_id = ?,
+    category = ?,
+    updated_at = ?
+WHERE category_id = ?;
 
 updateHabitStatus:
 UPDATE habit

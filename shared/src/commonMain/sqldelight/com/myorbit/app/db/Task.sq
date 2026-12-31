@@ -7,6 +7,7 @@ CREATE TABLE task (
     due_time TEXT,
     priority TEXT NOT NULL DEFAULT 'MEDIUM',
     category TEXT NOT NULL DEFAULT 'General',
+    category_id TEXT,
     recurrence_type TEXT NOT NULL DEFAULT 'NONE',
     is_completed INTEGER NOT NULL DEFAULT 0,
     completed_at INTEGER,
@@ -16,6 +17,7 @@ CREATE TABLE task (
 
 CREATE INDEX idx_task_scheduled_date ON task(scheduled_date);
 CREATE INDEX idx_task_recurrence ON task(recurrence_type);
+CREATE INDEX idx_task_category_id ON task(category_id);
 
 -- Per-date completion records for recurring tasks (one row per task per ISO date YYYY-MM-DD)
 CREATE TABLE task_completion (
@@ -35,9 +37,9 @@ CREATE INDEX idx_task_completion_task_date ON task_completion(task_id, completed
 -- Task queries
 insertTask:
 INSERT INTO task (
-    id, title, description, scheduled_date, due_time, priority, category,
+    id, title, description, scheduled_date, due_time, priority, category, category_id,
     recurrence_type, is_completed, completed_at, created_at, updated_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 updateTask:
 UPDATE task
@@ -47,9 +49,17 @@ SET title = ?,
     due_time = ?,
     priority = ?,
     category = ?,
+    category_id = ?,
     recurrence_type = ?,
     updated_at = ?
 WHERE id = ?;
+
+reassignTaskCategory:
+UPDATE task
+SET category_id = ?,
+    category = ?,
+    updated_at = ?
+WHERE category_id = ?;
 
 updateTaskCompletion:
 UPDATE task

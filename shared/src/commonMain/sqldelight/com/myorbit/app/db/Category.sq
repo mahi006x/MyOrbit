@@ -1,0 +1,50 @@
+-- Categories for organizing habits and tasks (both built-in defaults and user-created)
+CREATE TABLE category (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    icon_key TEXT NOT NULL DEFAULT 'more',
+    color_hex TEXT NOT NULL DEFAULT '#E91E63',
+    is_default INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_category_default_sort ON category(is_default, sort_order, name);
+
+-- Seed helper (INSERT OR IGNORE keeps existing stable IDs intact)
+insertCategoryOrIgnore:
+INSERT OR IGNORE INTO category (
+    id, name, icon_key, color_hex, is_default, sort_order, created_at, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+insertCategory:
+INSERT INTO category (
+    id, name, icon_key, color_hex, is_default, sort_order, created_at, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+updateCategory:
+UPDATE category
+SET name = ?,
+    icon_key = ?,
+    color_hex = ?,
+    updated_at = ?
+WHERE id = ?;
+
+deleteCategoryById:
+DELETE FROM category
+WHERE id = ? AND is_default = 0;
+
+selectCategoryById:
+SELECT *
+FROM category
+WHERE id = ?;
+
+selectAllCategories:
+SELECT *
+FROM category
+ORDER BY is_default ASC, sort_order ASC, name ASC;
+
+countCategories:
+SELECT COUNT(*)
+FROM category;
