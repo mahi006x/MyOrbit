@@ -50,6 +50,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.myorbit.app.ui.theme.MyOrbitLogo
 import com.myorbit.app.ui.theme.MyOrbitThemeTokens
 import com.myorbit.app.ui.theme.OrbitCard
 
@@ -121,17 +122,30 @@ fun SettingsScreen(
             ) {
                 // Phase 1: Accent Color
                 OrbitCard(contentPadding = PaddingValues(18.dp)) {
-                    Text(
-                        text = "Accent Color",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = colors.primaryText,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Applied across all highlights, buttons, and active indicators.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.secondaryText,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Accent Color",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = colors.primaryText,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "Applied across all highlights, buttons, and active indicators.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.secondaryText,
+                            )
+                        }
+                        MyOrbitLogo(
+                            modifier = Modifier
+                                .padding(start = 12.dp)
+                                .size(40.dp),
+                        )
+                    }
                     Spacer(Modifier.height(14.dp))
 
                     FlowRow(

@@ -50,6 +50,7 @@ import com.myorbit.app.ui.habits.formatHabitTargetSummary
 import com.myorbit.app.ui.habits.resolveTodayStatusBadge
 import com.myorbit.app.ui.habits.statistics.IsoDate
 import com.myorbit.app.ui.theme.MyOrbitIcons
+import com.myorbit.app.ui.theme.MyOrbitLogo
 import com.myorbit.app.ui.theme.MyOrbitThemeTokens
 import com.myorbit.app.ui.theme.OrbitCard
 import com.myorbit.app.ui.theme.OrbitCategoryColors
@@ -89,6 +90,7 @@ fun TodayHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                MyOrbitLogo(modifier = Modifier.size(34.dp))
                 Text(
                     text = "Today",
                     style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),

@@ -37,7 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.myorbit.app.ui.theme.MyOrbitIcons
+import com.myorbit.app.ui.theme.MyOrbitLogo
 import com.myorbit.app.ui.theme.MyOrbitThemeTokens
 
 private val CompactBreakpoint = 680.dp
@@ -188,20 +188,9 @@ private fun MyOrbitNavigationRail(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(colors.accentSubtle),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = MyOrbitIcons.Orbit,
-                contentDescription = "MyOrbit",
-                tint = colors.primaryAccent,
-                modifier = Modifier.size(24.dp),
-            )
-        }
+        MyOrbitLogo(
+            modifier = Modifier.size(44.dp),
+        )
         Text(
             text = "MyOrbit",
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),

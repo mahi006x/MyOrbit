@@ -1,11 +1,14 @@
 package com.myorbit.app
 
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import com.myorbit.app.data.db.DatabaseDriverFactory
 import com.myorbit.app.di.MyOrbitDependencies
 import com.myorbit.app.util.PlatformFileActions
 import java.io.File
+import javax.imageio.ImageIO
 import javax.swing.JFileChooser
 import javax.swing.SwingUtilities
 
@@ -71,6 +74,14 @@ fun main() {
         }
     }
 
+    val windowIcon = try {
+        val stream = Thread.currentThread().contextClassLoader.getResourceAsStream("myorbit-icon.png")
+        stream?.use { BitmapPainter(ImageIO.read(it).toComposeImageBitmap()) }
+    } catch (e: Throwable) {
+        System.err.println("Failed to load MyOrbit window icon: ${e.message}")
+        null
+    }
+
     application {
         Window(
             onCloseRequest = {
@@ -82,6 +93,7 @@ fun main() {
                 exitApplication()
             },
             title = "MyOrbit",
+            icon = windowIcon,
         ) {
             App(
                 dependencies = dependencies,
