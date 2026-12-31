@@ -68,6 +68,22 @@ fun App(
                             val repo = dependencies?.settingsRepository ?: return@SettingsScreen
                             scope.launch { repo.setAccent(option, currentTimeMillis()) }
                         },
+                        onTaskSortChange = { rule ->
+                            val repo = dependencies?.settingsRepository ?: return@SettingsScreen
+                            scope.launch { repo.setTaskSort(rule, currentTimeMillis()) }
+                        },
+                        onHabitSortChange = { rule ->
+                            val repo = dependencies?.settingsRepository ?: return@SettingsScreen
+                            scope.launch { repo.setHabitSort(rule, currentTimeMillis()) }
+                        },
+                        onRecurringTaskSortChange = { rule ->
+                            val repo = dependencies?.settingsRepository ?: return@SettingsScreen
+                            scope.launch { repo.setRecurringTaskSort(rule, currentTimeMillis()) }
+                        },
+                        onCompletedBehaviorChange = { behavior ->
+                            val repo = dependencies?.settingsRepository ?: return@SettingsScreen
+                            scope.launch { repo.setCompletedBehavior(behavior, currentTimeMillis()) }
+                        },
                         onBack = { showSettings = false },
                     )
                 } else {
@@ -84,6 +100,7 @@ fun App(
                                 onNavigate = { target -> selectedDestination = target },
                                 habitRepository = dependencies?.habitRepository,
                                 taskRepository = dependencies?.taskRepository,
+                                settings = settings,
                             )
 
                             MyOrbitDestination.Habits -> TrackScreen(

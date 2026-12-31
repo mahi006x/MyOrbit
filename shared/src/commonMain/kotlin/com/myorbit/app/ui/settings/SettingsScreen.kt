@@ -33,8 +33,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.myorbit.app.data.model.CompletedBehavior
+import com.myorbit.app.data.model.ListSortRule
 import com.myorbit.app.data.model.MyOrbitSettings
 import com.myorbit.app.data.model.OrbitAccentOption
+import com.myorbit.app.data.model.SortCriterion
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import com.myorbit.app.ui.theme.MyOrbitThemeTokens
 import com.myorbit.app.ui.theme.OrbitCard
 
@@ -48,6 +55,10 @@ fun SettingsScreen(
     settings: MyOrbitSettings,
     isExpandedWidth: Boolean,
     onSelectAccent: (OrbitAccentOption) -> Unit,
+    onTaskSortChange: (ListSortRule) -> Unit = {},
+    onHabitSortChange: (ListSortRule) -> Unit = {},
+    onRecurringTaskSortChange: (ListSortRule) -> Unit = {},
+    onCompletedBehaviorChange: (CompletedBehavior) -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -163,6 +174,130 @@ fun SettingsScreen(
                         )
                     }
                 }
+
+                // Phase 2: List Settings
+                OrbitCard(contentPadding = PaddingValues(18.dp)) {
+                    Text(
+                        text = "List Settings",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.primaryText,
+                    )
+                    Spacer(Modifier.height(12.dp))
+
+                    SortRuleEditor(
+                        title = "Tasks sorting",
+                        rule = settings.taskSort,
+                        onChange = onTaskSortChange,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    HorizontalDivider(color = colors.divider)
+                    Spacer(Modifier.height(12.dp))
+
+                    SortRuleEditor(
+                        title = "Habits sorting",
+                        rule = settings.habitSort,
+                        onChange = onHabitSortChange,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    HorizontalDivider(color = colors.divider)
+                    Spacer(Modifier.height(12.dp))
+
+                    SortRuleEditor(
+                        title = "Recurring tasks sorting",
+                        rule = settings.recurringTaskSort,
+                        onChange = onRecurringTaskSortChange,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    HorizontalDivider(color = colors.divider)
+                    Spacer(Modifier.height(12.dp))
+
+                    Text(
+                        text = "Completed items",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.primaryText,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        CompletedBehavior.entries.forEach { behavior ->
+                            val selected = settings.completedBehavior == behavior
+                            FilterChip(
+                                selected = selected,
+                                onClick = { onCompletedBehaviorChange(behavior) },
+                                label = { Text(behavior.label) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = colors.accentSubtle,
+                                    selectedLabelColor = colors.primaryAccent,
+                                    containerColor = colors.elevatedSurface,
+                                    labelColor = colors.secondaryText,
+                                ),
+                                border = null,
+                            )
+                        }
+                    }
+                    Text(
+                        text = "Hidden items still count in daily progress.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.mutedText,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SortRuleEditor(
+    title: String,
+    rule: ListSortRule,
+    onChange: (ListSortRule) -> Unit,
+) {
+    val colors = MyOrbitThemeTokens.colors
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(text = title, style = MaterialTheme.typography.labelLarge, color = colors.primaryText)
+        Text(text = "First", style = MaterialTheme.typography.labelSmall, color = colors.mutedText)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            SortCriterion.entries.forEach { c ->
+                val selected = rule.first == c
+                FilterChip(
+                    selected = selected,
+                    onClick = { onChange(rule.copy(first = c)) },
+                    label = { Text(c.label) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = colors.accentSubtle,
+                        selectedLabelColor = colors.primaryAccent,
+                        containerColor = colors.elevatedSurface,
+                        labelColor = colors.secondaryText,
+                    ),
+                    border = null,
+                )
+            }
+        }
+        Text(text = "Second", style = MaterialTheme.typography.labelSmall, color = colors.mutedText)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            SortCriterion.entries.forEach { c ->
+                val selected = rule.second == c
+                FilterChip(
+                    selected = selected,
+                    onClick = { onChange(rule.copy(second = c)) },
+                    label = { Text(c.label) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = colors.accentSubtle,
+                        selectedLabelColor = colors.primaryAccent,
+                        containerColor = colors.elevatedSurface,
+                        labelColor = colors.secondaryText,
+                    ),
+                    border = null,
+                )
             }
         }
     }

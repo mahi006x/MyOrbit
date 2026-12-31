@@ -33,9 +33,43 @@ enum class OrbitAccentOption(
     }
 }
 
+enum class SortCriterion(val label: String) {
+    PRIORITY("Priority"),
+    TIME("Time"),
+    ALPHABETICAL("Alphabetical"),
+    NONE("None");
+
+    companion object {
+        fun fromStorage(raw: String?, fallback: SortCriterion): SortCriterion =
+            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: fallback
+    }
+}
+
+enum class CompletedBehavior(val label: String) {
+    KEEP_IN_PLACE("Keep in place"),
+    SEND_TO_BOTTOM("Send to bottom"),
+    HIDE("Hide");
+
+    companion object {
+        fun fromStorage(raw: String?): CompletedBehavior =
+            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: SEND_TO_BOTTOM
+    }
+}
+
+data class ListSortRule(
+    val first: SortCriterion,
+    val second: SortCriterion,
+)
+
 /**
  * Immutable snapshot of persisted MyOrbit user settings.
  */
 data class MyOrbitSettings(
     val accent: OrbitAccentOption = OrbitAccentOption.PINK,
+    val taskSort: ListSortRule = ListSortRule(SortCriterion.PRIORITY, SortCriterion.TIME),
+    val habitSort: ListSortRule = ListSortRule(SortCriterion.PRIORITY, SortCriterion.ALPHABETICAL),
+    val recurringTaskSort: ListSortRule = ListSortRule(SortCriterion.PRIORITY, SortCriterion.ALPHABETICAL),
+    val completedBehavior: CompletedBehavior = CompletedBehavior.SEND_TO_BOTTOM,
+    val dailySummaryEnabled: Boolean = false,
+    val dailySummaryTime: String = "08:00",
 )

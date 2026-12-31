@@ -30,11 +30,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.myorbit.app.data.model.MyOrbitSettings
 import com.myorbit.app.data.repository.HabitRepository
 import com.myorbit.app.data.repository.TaskRepository
 import com.myorbit.app.ui.habits.HabitLogDialog
 import com.myorbit.app.ui.habits.model.HabitMessageType
 import com.myorbit.app.ui.navigation.MyOrbitDestination
+import com.myorbit.app.ui.settings.applyTodayHabitSettings
+import com.myorbit.app.ui.settings.applyTodayTaskSettings
 import com.myorbit.app.ui.theme.MyOrbitIcons
 import com.myorbit.app.ui.theme.MyOrbitThemeTokens
 import com.myorbit.app.ui.today.TaskFormDialog
@@ -51,6 +54,7 @@ fun HomeScreen(
     onNavigate: (MyOrbitDestination) -> Unit,
     habitRepository: HabitRepository? = null,
     taskRepository: TaskRepository? = null,
+    settings: MyOrbitSettings = MyOrbitSettings(),
     modifier: Modifier = Modifier,
 ) {
     val colors = MyOrbitThemeTokens.colors
@@ -171,6 +175,13 @@ fun HomeScreen(
                 hasApplicableItems = uiState.hasApplicableItems,
             )
 
+            val displayHabits = remember(uiState.scheduledHabits, settings.habitSort, settings.completedBehavior) {
+                applyTodayHabitSettings(uiState.scheduledHabits, settings.habitSort, settings.completedBehavior)
+            }
+            val displayTasks = remember(uiState.scheduledTasks, settings.taskSort, settings.recurringTaskSort, settings.completedBehavior) {
+                applyTodayTaskSettings(uiState.scheduledTasks, settings.taskSort, settings.recurringTaskSort, settings.completedBehavior)
+            }
+
             if (uiState.isLoading) {
                 Box(
                     modifier = Modifier
@@ -195,7 +206,7 @@ fun HomeScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         TodayHabitsSection(
-                            habits = uiState.scheduledHabits,
+                            habits = displayHabits,
                             completedCount = uiState.completedHabitCount,
                             onQuickAction = { viewModel?.onHabitQuickAction(it) },
                             onOpenLog = { viewModel?.openLogDialog(it) },
@@ -209,7 +220,7 @@ fun HomeScreen(
                         }
                     }
                     TodayTasksSection(
-                        tasks = uiState.scheduledTasks,
+                        tasks = displayTasks,
                         completedCount = uiState.completedTaskCount,
                         onToggleTask = { viewModel?.toggleTaskCompletion(it) },
                         onEditTask = { viewModel?.openEditTaskDialog(it) },
@@ -219,7 +230,7 @@ fun HomeScreen(
                 }
             } else {
                 TodayHabitsSection(
-                    habits = uiState.scheduledHabits,
+                    habits = displayHabits,
                     completedCount = uiState.completedHabitCount,
                     onQuickAction = { viewModel?.onHabitQuickAction(it) },
                     onOpenLog = { viewModel?.openLogDialog(it) },
@@ -232,7 +243,7 @@ fun HomeScreen(
                     )
                 }
                 TodayTasksSection(
-                    tasks = uiState.scheduledTasks,
+                    tasks = displayTasks,
                     completedCount = uiState.completedTaskCount,
                     onToggleTask = { viewModel?.toggleTaskCompletion(it) },
                     onEditTask = { viewModel?.openEditTaskDialog(it) },
