@@ -9,14 +9,25 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.myorbit.app.ui.navigation.MyOrbitDestination
+import com.myorbit.app.ui.theme.MyOrbitIcons
+import com.myorbit.app.ui.theme.MyOrbitThemeTokens
 import com.myorbit.app.util.CurrentDateTimeInfo
 
 @Composable
@@ -30,7 +41,9 @@ fun HomeScreen(
     onNavigate: (MyOrbitDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = MyOrbitThemeTokens.colors
     val scrollState = rememberScrollState()
+    var selectedDate by remember(dateTimeInfo.isoDate) { mutableStateOf(dateTimeInfo.isoDate) }
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -38,17 +51,25 @@ fun HomeScreen(
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 980.dp)
+                .widthIn(max = 1020.dp)
                 .fillMaxWidth()
                 .verticalScroll(scrollState)
                 .padding(horizontal = if (isExpandedWidth) 28.dp else 16.dp)
-                .padding(top = 20.dp, bottom = 28.dp),
+                .padding(top = 20.dp, bottom = 92.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             HomeHeader(
                 dateTimeInfo = dateTimeInfo,
                 isDarkTheme = isDarkTheme,
                 onToggleTheme = onToggleTheme,
+                onOpenTrack = { onNavigate(MyOrbitDestination.Track) },
+                onOpenPlan = { onNavigate(MyOrbitDestination.Plan) },
+            )
+
+            TodayDateStrip(
+                todayIsoDate = dateTimeInfo.isoDate,
+                selectedIsoDate = selectedDate,
+                onSelectDate = { selectedDate = it },
             )
 
             DemoDataBadge()
@@ -97,6 +118,26 @@ fun HomeScreen(
             }
 
             Spacer(Modifier.height(4.dp))
+        }
+
+        FloatingActionButton(
+            onClick = { onNavigate(MyOrbitDestination.Track) },
+            shape = RoundedCornerShape(16.dp),
+            containerColor = colors.primaryAccent,
+            contentColor = colors.onAccent,
+            elevation = FloatingActionButtonDefaults.elevation(
+                defaultElevation = 4.dp,
+                pressedElevation = 6.dp,
+            ),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 20.dp, bottom = 20.dp),
+        ) {
+            Icon(
+                imageVector = MyOrbitIcons.Plus,
+                contentDescription = "Add habit or track activity",
+                modifier = Modifier.size(24.dp),
+            )
         }
     }
 }

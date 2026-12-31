@@ -1,6 +1,5 @@
 package com.myorbit.app.ui.habits
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,8 +15,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -36,6 +37,8 @@ import com.myorbit.app.data.model.HabitCompletion
 import com.myorbit.app.data.model.HabitType
 import com.myorbit.app.ui.habits.model.HabitHistoryDialogState
 import com.myorbit.app.ui.habits.model.HabitLogDialogState
+import com.myorbit.app.ui.theme.MyOrbitThemeTokens
+import com.myorbit.app.ui.theme.OrbitPill
 
 @Composable
 fun HabitLogDialog(
@@ -46,6 +49,7 @@ fun HabitLogDialog(
     onSave: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val colors = MyOrbitThemeTokens.colors
     val habit = state.habit ?: return
     if (!state.isVisible) return
 
@@ -59,8 +63,7 @@ fun HabitLogDialog(
                 .padding(horizontal = 16.dp, vertical = 24.dp)
                 .widthIn(max = 480.dp),
             shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            color = colors.cardBackground,
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Column(
@@ -72,21 +75,21 @@ fun HabitLogDialog(
                     Text(
                         text = if (habit.hasTodayLog) "Update Today's Log" else "Log Today",
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = colors.primaryText,
                     )
                     Text(
-                        text = "${habit.title}  ·  ${state.date}",
+                        text = "${habit.title} · ${state.date}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = colors.secondaryText,
                     )
                     Text(
                         text = formatHabitTargetSummary(habit),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = colors.primaryAccent,
                     )
                 }
 
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(color = colors.divider)
 
                 Column(
                     modifier = Modifier
@@ -98,12 +101,12 @@ fun HabitLogDialog(
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.errorContainer,
+                            color = colors.errorContainer,
                         ) {
                             Text(
                                 text = error,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                color = colors.error,
                                 modifier = Modifier.padding(12.dp),
                             )
                         }
@@ -116,17 +119,33 @@ fun HabitLogDialog(
                         Text(
                             text = if (habit.isAvoidance) "How did today go?" else "Today's status",
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = colors.secondaryText,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(
                                 selected = state.booleanSuccessSelected,
                                 onClick = { onBooleanSelectionChange(true) },
+                                shape = RoundedCornerShape(12.dp),
+                                border = null,
+                                colors = FilterChipDefaults.filterChipColors(
+                                    containerColor = colors.elevatedSurface,
+                                    labelColor = colors.secondaryText,
+                                    selectedContainerColor = colors.successContainer,
+                                    selectedLabelColor = colors.success,
+                                ),
                                 label = { Text(successLabel) },
                             )
                             FilterChip(
                                 selected = !state.booleanSuccessSelected,
                                 onClick = { onBooleanSelectionChange(false) },
+                                shape = RoundedCornerShape(12.dp),
+                                border = null,
+                                colors = FilterChipDefaults.filterChipColors(
+                                    containerColor = colors.elevatedSurface,
+                                    labelColor = colors.secondaryText,
+                                    selectedContainerColor = if (habit.isAvoidance) colors.errorContainer else colors.accentSubtle,
+                                    selectedLabelColor = if (habit.isAvoidance) colors.error else colors.primaryAccent,
+                                ),
                                 label = { Text(otherLabel) },
                             )
                         }
@@ -159,6 +178,7 @@ fun HabitLogDialog(
                                 },
                             ),
                             singleLine = true,
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -174,11 +194,12 @@ fun HabitLogDialog(
                             null
                         },
                         maxLines = 3,
+                        shape = MaterialTheme.shapes.small,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
 
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(color = colors.divider)
 
                 Row(
                     modifier = Modifier
@@ -190,6 +211,7 @@ fun HabitLogDialog(
                     TextButton(
                         onClick = onDismiss,
                         enabled = !state.isSaving,
+                        colors = ButtonDefaults.textButtonColors(contentColor = colors.secondaryText),
                     ) {
                         Text("Cancel")
                     }
@@ -197,12 +219,17 @@ fun HabitLogDialog(
                     Button(
                         onClick = onSave,
                         enabled = !state.isSaving,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.primaryAccent,
+                            contentColor = colors.onAccent,
+                        ),
                     ) {
                         if (state.isSaving) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(16.dp),
                                 strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary,
+                                color = colors.onAccent,
                             )
                             Spacer(Modifier.width(8.dp))
                             Text("Saving...")
@@ -221,6 +248,7 @@ fun HabitHistoryDialog(
     state: HabitHistoryDialogState,
     onDismiss: () -> Unit,
 ) {
+    val colors = MyOrbitThemeTokens.colors
     if (!state.isVisible) return
 
     Dialog(
@@ -234,8 +262,7 @@ fun HabitHistoryDialog(
                 .widthIn(max = 520.dp)
                 .heightIn(max = 640.dp),
             shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            color = colors.cardBackground,
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Column(
@@ -246,16 +273,16 @@ fun HabitHistoryDialog(
                     Text(
                         text = "Completion History",
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = colors.primaryText,
                     )
                     Text(
                         text = state.habitTitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = colors.secondaryText,
                     )
                 }
 
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(color = colors.divider)
 
                 when {
                     state.isLoading -> {
@@ -266,9 +293,17 @@ fun HabitHistoryDialog(
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = colors.primaryAccent,
+                            )
                             Spacer(Modifier.width(12.dp))
-                            Text("Loading history...", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "Loading history...",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.secondaryText,
+                            )
                         }
                     }
 
@@ -276,7 +311,7 @@ fun HabitHistoryDialog(
                         Text(
                             text = state.errorMessage,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
+                            color = colors.error,
                             modifier = Modifier.padding(20.dp),
                         )
                     }
@@ -285,7 +320,7 @@ fun HabitHistoryDialog(
                         Text(
                             text = "No completion records yet.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = colors.secondaryText,
                             modifier = Modifier.padding(20.dp),
                         )
                     }
@@ -311,7 +346,7 @@ fun HabitHistoryDialog(
                     }
                 }
 
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(color = colors.divider)
 
                 Row(
                     modifier = Modifier
@@ -319,7 +354,10 @@ fun HabitHistoryDialog(
                         .padding(horizontal = 20.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.End,
                 ) {
-                    TextButton(onClick = onDismiss) {
+                    TextButton(
+                        onClick = onDismiss,
+                        colors = ButtonDefaults.textButtonColors(contentColor = colors.primaryAccent),
+                    ) {
                         Text("Close")
                     }
                 }
@@ -335,6 +373,7 @@ private fun HistoryEntryRow(
     isAvoidance: Boolean,
     unit: String?,
 ) {
+    val colors = MyOrbitThemeTokens.colors
     val cleanUnit = unit?.trim()?.takeIf { it.isNotEmpty() }
     val valueText = entry.value.let { v ->
         val asLong = v.toLong()
@@ -344,26 +383,26 @@ private fun HistoryEntryRow(
 
     val (badgeLabel, containerColor, contentColor) = if (isAvoidance) {
         if (entry.isCompleted) {
-            Triple("Avoided", MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
+            Triple("Avoided", colors.successContainer, colors.success)
         } else {
             Triple(
                 if (type == HabitType.BOOLEAN) "Slip logged" else "Slip ($valueText)",
-                MaterialTheme.colorScheme.errorContainer,
-                MaterialTheme.colorScheme.onErrorContainer,
+                colors.errorContainer,
+                colors.error,
             )
         }
     } else {
         if (entry.isCompleted) {
             Triple(
                 if (type == HabitType.BOOLEAN) "Completed" else "Done ($valueText)",
-                MaterialTheme.colorScheme.secondaryContainer,
-                MaterialTheme.colorScheme.onSecondaryContainer,
+                colors.successContainer,
+                colors.success,
             )
         } else {
             Triple(
                 if (type == HabitType.BOOLEAN) "Not completed" else "Logged ($valueText)",
-                MaterialTheme.colorScheme.tertiaryContainer,
-                MaterialTheme.colorScheme.onTertiaryContainer,
+                colors.warningContainer,
+                colors.warning,
             )
         }
     }
@@ -371,7 +410,7 @@ private fun HistoryEntryRow(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        color = colors.elevatedSurface,
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -385,25 +424,19 @@ private fun HistoryEntryRow(
                 Text(
                     text = entry.date,
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = colors.primaryText,
                 )
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = containerColor,
-                ) {
-                    Text(
-                        text = badgeLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = contentColor,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                    )
-                }
+                OrbitPill(
+                    text = badgeLabel,
+                    containerColor = containerColor,
+                    contentColor = contentColor,
+                )
             }
             if (!entry.note.isNullOrBlank()) {
                 Text(
                     text = entry.note,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = colors.secondaryText,
                 )
             }
         }

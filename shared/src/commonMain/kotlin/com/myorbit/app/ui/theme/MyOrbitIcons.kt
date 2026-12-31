@@ -410,4 +410,132 @@ object MyOrbitIcons {
             }
         }
     }
+
+    val Plus: ImageVector by lazy {
+        outlineIcon("Plus") {
+            path(
+                stroke = strokeColor,
+                strokeLineWidth = 2.2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(12f, 5f)
+                verticalLineTo(19f)
+                moveTo(5f, 12f)
+                horizontalLineTo(19f)
+            }
+        }
+    }
+
+    val Search: ImageVector by lazy {
+        outlineIcon("Search") {
+            path(
+                stroke = strokeColor,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(11f, 4f)
+                arcToRelative(7f, 7f, 0f, true, false, 0f, 14f)
+                arcToRelative(7f, 7f, 0f, true, false, 0f, -14f)
+                moveTo(20f, 20f)
+                lineTo(16.2f, 16.2f)
+            }
+        }
+    }
+
+    val Filter: ImageVector by lazy {
+        outlineIcon("Filter") {
+            path(
+                stroke = strokeColor,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(4f, 6f)
+                horizontalLineTo(20f)
+                moveTo(7f, 12f)
+                horizontalLineTo(17f)
+                moveTo(10f, 18f)
+                horizontalLineTo(14f)
+            }
+        }
+    }
+
+    val Palette: ImageVector by lazy {
+        outlineIcon("Palette") {
+            path(
+                stroke = strokeColor,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(12f, 3f)
+                arcToRelative(9f, 9f, 0f, true, false, 0f, 18f)
+                curveTo(13.2f, 21f, 14f, 20.1f, 14f, 19f)
+                curveTo(14f, 18.4f, 13.8f, 17.9f, 13.5f, 17.5f)
+                curveTo(13.2f, 17.1f, 13f, 16.6f, 13f, 16f)
+                curveTo(13f, 14.9f, 13.9f, 14f, 15f, 14f)
+                horizontalLineTo(17.5f)
+                curveTo(19.4f, 14f, 21f, 12.4f, 21f, 10.5f)
+                curveTo(21f, 6.4f, 17f, 3f, 12f, 3f)
+                close()
+            }
+        }
+    }
+
+    val Bell: ImageVector by lazy {
+        outlineIcon("Bell") {
+            path(
+                stroke = strokeColor,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(6f, 16f)
+                verticalLineTo(11f)
+                arcToRelative(6f, 6f, 0f, true, true, 12f, 0f)
+                verticalLineTo(16f)
+                lineTo(20f, 18f)
+                horizontalLineTo(4f)
+                close()
+                moveTo(10f, 21f)
+                horizontalLineTo(14f)
+            }
+        }
+    }
+
+    val Info: ImageVector by lazy {
+        outlineIcon("Info") {
+            path(
+                stroke = strokeColor,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(12f, 3f)
+                arcToRelative(9f, 9f, 0f, true, false, 0f, 18f)
+                arcToRelative(9f, 9f, 0f, true, false, 0f, -18f)
+                moveTo(12f, 11f)
+                verticalLineTo(16f)
+                moveTo(12f, 8f)
+                verticalLineTo(8.1f)
+            }
+        }
+    }
+
+    val ChevronRight: ImageVector by lazy {
+        outlineIcon("ChevronRight") {
+            path(
+                stroke = strokeColor,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(9f, 6f)
+                lineTo(15f, 12f)
+                lineTo(9f, 18f)
+            }
+        }
+    }
 }

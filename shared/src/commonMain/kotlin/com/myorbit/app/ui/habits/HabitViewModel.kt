@@ -10,10 +10,12 @@ import com.myorbit.app.ui.habits.model.HabitFormValidator
 import com.myorbit.app.ui.habits.model.HabitHistoryDialogState
 import com.myorbit.app.ui.habits.model.HabitLogDialogState
 import com.myorbit.app.ui.habits.model.HabitMessageType
+import com.myorbit.app.ui.habits.model.HabitStatisticsDialogState
 import com.myorbit.app.ui.habits.model.HabitUiItem
 import com.myorbit.app.ui.habits.model.HabitUiMessage
 import com.myorbit.app.ui.habits.model.HabitUiState
 import com.myorbit.app.ui.habits.model.toUiItem
+import com.myorbit.app.ui.habits.statistics.HabitStatisticsCalculator
 import com.myorbit.app.util.currentTimeMillis
 import com.myorbit.app.util.generateId
 import com.myorbit.app.util.getCurrentDateTimeInfo
@@ -66,9 +68,13 @@ class HabitViewModel(
     private val _historyDialogState = MutableStateFlow(HabitHistoryDialogState())
     val historyDialogState: StateFlow<HabitHistoryDialogState> = _historyDialogState.asStateFlow()
 
+    private val _statisticsDialogState = MutableStateFlow(HabitStatisticsDialogState())
+    val statisticsDialogState: StateFlow<HabitStatisticsDialogState> = _statisticsDialogState.asStateFlow()
+
     private var observeJob: Job? = null
     private var observationToken: Long = 0L
     private var historyToken: Long = 0L
+    private var statisticsToken: Long = 0L
     private var nextMessageId: Long = 1L
 
     init {
@@ -466,6 +472,109 @@ class HabitViewModel(
         _historyDialogState.value = HabitHistoryDialogState()
     }
 
+    // ---- On-Demand Habit Statistics API (Phase 4.2.5.2.1) ----
+
+    fun openStatisticsDialog(item: HabitUiItem) {
+        loadStatistics(
+            habitId = item.id,
+            habitTitle = item.title,
+            habitType = item.type,
+            isAvoidance = item.isAvoidance,
+            unit = item.unit,
+        )
+    }
+
+    fun retryStatistics() {
+        val current = _statisticsDialogState.value
+        val habitId = current.habitId ?: return
+        if (!current.isVisible) return
+
+        loadStatistics(
+            habitId = habitId,
+            habitTitle = current.habitTitle,
+            habitType = current.habitType,
+            isAvoidance = current.isAvoidance,
+            unit = current.unit,
+        )
+    }
+
+    fun dismissStatisticsDialog() {
+        statisticsToken++
+        _statisticsDialogState.value = HabitStatisticsDialogState()
+    }
+
+    private fun loadStatistics(
+        habitId: String,
+        habitTitle: String,
+        habitType: HabitType,
+        isAvoidance: Boolean,
+        unit: String?,
+    ) {
+        val activeToken = ++statisticsToken
+        _statisticsDialogState.value = HabitStatisticsDialogState(
+            isVisible = true,
+            isLoading = true,
+            habitId = habitId,
+            habitTitle = habitTitle,
+            habitType = habitType,
+            isAvoidance = isAvoidance,
+            unit = unit,
+            statistics = null,
+            errorMessage = null,
+        )
+
+        scope.launch {
+            try {
+                val habit = habitRepository.getHabitById(habitId)
+                if (activeToken != statisticsToken) return@launch
+                if (habit == null) {
+                    _statisticsDialogState.update { current ->
+                        current.copy(
+                            isLoading = false,
+                            statistics = null,
+                            errorMessage = "Habit not found.",
+                        )
+                    }
+                    return@launch
+                }
+
+                // Follow the existing schedule selection convention used in openEditForm().
+                val schedule = habitRepository.getSchedulesForHabit(habitId).firstOrNull()
+                if (activeToken != statisticsToken) return@launch
+
+                val completions = habitRepository.getCompletionHistory(habitId)
+                if (activeToken != statisticsToken) return@launch
+
+                val statistics = HabitStatisticsCalculator.calculate(
+                    habit = habit,
+                    schedule = schedule,
+                    completions = completions,
+                    asOfDate = todayDateProvider(),
+                )
+                if (activeToken != statisticsToken) return@launch
+
+                _statisticsDialogState.update { current ->
+                    current.copy(
+                        isLoading = false,
+                        statistics = statistics,
+                        errorMessage = null,
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                if (activeToken != statisticsToken) return@launch
+                _statisticsDialogState.update { current ->
+                    current.copy(
+                        isLoading = false,
+                        statistics = null,
+                        errorMessage = error.message ?: "Failed to load habit statistics.",
+                    )
+                }
+            }
+        }
+    }
+
     private suspend fun refreshTodayCompletionsForDate(date: String) {
         val completionsByHabitId = habitRepository
             .getCompletionsInRange(
@@ -502,6 +611,8 @@ class HabitViewModel(
     fun clear() {
         observationToken++
         historyToken++
+        statisticsToken++
+        _statisticsDialogState.value = HabitStatisticsDialogState()
         observeJob?.cancel()
         observeJob = null
         if (ownsScope) {

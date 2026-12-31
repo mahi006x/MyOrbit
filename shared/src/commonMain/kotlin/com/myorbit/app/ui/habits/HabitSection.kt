@@ -1,11 +1,9 @@
 package com.myorbit.app.ui.habits
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,13 +14,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,8 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.myorbit.app.data.model.HabitStatus
@@ -45,6 +44,11 @@ import com.myorbit.app.ui.habits.model.HabitUiItem
 import com.myorbit.app.ui.habits.model.HabitUiMessage
 import com.myorbit.app.ui.habits.model.HabitUiState
 import com.myorbit.app.ui.theme.MyOrbitIcons
+import com.myorbit.app.ui.theme.MyOrbitThemeTokens
+import com.myorbit.app.ui.theme.OrbitCard
+import com.myorbit.app.ui.theme.OrbitCategoryColors
+import com.myorbit.app.ui.theme.OrbitIconBadge
+import com.myorbit.app.ui.theme.OrbitPill
 
 @Composable
 fun HabitsSection(
@@ -55,6 +59,7 @@ fun HabitsSection(
     onAddHabit: () -> Unit,
     onLogHabit: (HabitUiItem) -> Unit,
     onShowHistory: (HabitUiItem) -> Unit,
+    onShowStatistics: (HabitUiItem) -> Unit,
     onEditHabit: (String) -> Unit,
     onPauseHabit: (String) -> Unit,
     onResumeHabit: (String) -> Unit,
@@ -62,6 +67,7 @@ fun HabitsSection(
     onDeleteHabit: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = MyOrbitThemeTokens.colors
     var pendingDeleteHabit by remember { mutableStateOf<HabitUiItem?>(null) }
 
     pendingDeleteHabit?.let { habitToDelete ->
@@ -89,26 +95,31 @@ fun HabitsSection(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = "Habits & Routines",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    text = "Habits",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.primaryText,
                 )
                 if (!uiState.isLoading && uiState.errorMessage == null && uiState.habits.isNotEmpty()) {
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                    ) {
-                        Text(
-                            text = "${uiState.completedTodayCount}/${uiState.activeCount} today",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        )
-                    }
+                    OrbitPill(
+                        text = "${uiState.completedTodayCount}/${uiState.activeCount} today",
+                        containerColor = colors.accentSubtle,
+                        contentColor = colors.primaryAccent,
+                    )
                 }
             }
-            FilledTonalButton(onClick = onAddHabit) {
-                Text("+ Add Habit")
+            Button(
+                onClick = onAddHabit,
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.primaryAccent,
+                    contentColor = colors.onAccent,
+                ),
+            ) {
+                Text(
+                    text = "+ Add Habit",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                )
             }
         }
 
@@ -139,8 +150,8 @@ fun HabitsSection(
             uiState.habits.isEmpty() -> {
                 HabitsEmptyCard(
                     title = "No habits yet",
-                    subtitle = "Create your first habit to start tracking daily progress offline.",
-                    actionLabel = "+ Add Habit",
+                    subtitle = "Build positive routines or track habits to avoid. Everything stays stored privately on your device.",
+                    actionLabel = "+ Create First Habit",
                     onAction = onAddHabit,
                 )
             }
@@ -161,6 +172,7 @@ fun HabitsSection(
                             item = item,
                             onLog = { onLogHabit(item) },
                             onHistory = { onShowHistory(item) },
+                            onStatistics = { onShowStatistics(item) },
                             onEdit = { onEditHabit(item.id) },
                             onPause = { onPauseHabit(item.id) },
                             onResume = { onResumeHabit(item.id) },
@@ -179,6 +191,7 @@ private fun HabitFilterRow(
     selectedFilter: HabitFilter,
     onSelectFilter: (HabitFilter) -> Unit,
 ) {
+    val colors = MyOrbitThemeTokens.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -190,16 +203,22 @@ private fun HabitFilterRow(
             FilterChip(
                 selected = selected,
                 onClick = { onSelectFilter(filter) },
+                shape = RoundedCornerShape(12.dp),
                 label = {
                     Text(
                         text = filter.label,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        ),
                     )
                 },
                 colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    containerColor = colors.cardBackground,
+                    labelColor = colors.secondaryText,
+                    selectedContainerColor = colors.accentSubtle,
+                    selectedLabelColor = colors.primaryAccent,
                 ),
+                border = null,
             )
         }
     }
@@ -210,10 +229,11 @@ private fun HabitMessageBanner(
     message: HabitUiMessage,
     onDismiss: () -> Unit,
 ) {
+    val colors = MyOrbitThemeTokens.colors
     val (containerColor, contentColor) = when (message.type) {
-        HabitMessageType.ERROR -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-        HabitMessageType.SUCCESS -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-        HabitMessageType.INFO -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        HabitMessageType.ERROR -> colors.errorContainer to colors.error
+        HabitMessageType.SUCCESS -> colors.successContainer to colors.success
+        HabitMessageType.INFO -> colors.accentSubtle to colors.primaryAccent
     }
 
     Surface(
@@ -230,7 +250,7 @@ private fun HabitMessageBanner(
         ) {
             Text(
                 text = message.text,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
                 color = contentColor,
                 modifier = Modifier.weight(1f),
             )
@@ -247,28 +267,23 @@ private fun HabitMessageBanner(
 
 @Composable
 private fun HabitsLoadingCard() {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+    val colors = MyOrbitThemeTokens.colors
+    OrbitCard(contentPadding = PaddingValues(20.dp)) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
             CircularProgressIndicator(
                 modifier = Modifier.size(20.dp),
                 strokeWidth = 2.dp,
+                color = colors.primaryAccent,
             )
             Spacer(Modifier.width(12.dp))
             Text(
                 text = "Loading habits...",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = colors.secondaryText,
             )
         }
     }
@@ -279,29 +294,25 @@ private fun HabitsErrorCard(
     errorMessage: String,
     onRetry: () -> Unit,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f)),
+    val colors = MyOrbitThemeTokens.colors
+    OrbitCard(
+        containerColor = colors.errorContainer,
+        contentPadding = PaddingValues(18.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = "Unable to load habits",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-            )
-            Text(
-                text = errorMessage,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-            )
-            FilledTonalButton(onClick = onRetry) {
-                Text("Retry")
-            }
+        Text(
+            text = "Unable to load habits",
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.error,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = errorMessage,
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.primaryText,
+        )
+        Spacer(Modifier.height(10.dp))
+        FilledTonalButton(onClick = onRetry) {
+            Text("Retry")
         }
     }
 }
@@ -313,32 +324,42 @@ private fun HabitsEmptyCard(
     actionLabel: String?,
     onAction: (() -> Unit)?,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+    val colors = MyOrbitThemeTokens.colors
+    OrbitCard(contentPadding = PaddingValues(24.dp)) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            OrbitIconBadge(
+                icon = MyOrbitIcons.Flame,
+                tint = colors.primaryAccent,
+                contentDescription = title,
+                size = 52.dp,
+                iconSize = 26.dp,
+            )
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.primaryText,
+                textAlign = TextAlign.Center,
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = colors.secondaryText,
+                textAlign = TextAlign.Center,
             )
             if (actionLabel != null && onAction != null) {
                 Spacer(Modifier.height(4.dp))
-                FilledTonalButton(onClick = onAction) {
+                Button(
+                    onClick = onAction,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.primaryAccent,
+                        contentColor = colors.onAccent,
+                    ),
+                ) {
                     Text(actionLabel)
                 }
             }
@@ -351,22 +372,20 @@ private fun HabitItemCard(
     item: HabitUiItem,
     onLog: () -> Unit,
     onHistory: () -> Unit,
+    onStatistics: () -> Unit,
     onEdit: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onArchive: () -> Unit,
     onRequestDelete: () -> Unit,
 ) {
+    val colors = MyOrbitThemeTokens.colors
     val todayBadge = resolveTodayStatusBadge(item)
     val (todayContainer, todayContent) = when (todayBadge.kind) {
-        TodayStatusKind.SUCCESS ->
-            MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-        TodayStatusKind.SLIP_LOGGED ->
-            MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-        TodayStatusKind.IN_PROGRESS ->
-            MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-        TodayStatusKind.NOT_LOGGED ->
-            MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+        TodayStatusKind.SUCCESS -> colors.successContainer to colors.success
+        TodayStatusKind.SLIP_LOGGED -> colors.errorContainer to colors.error
+        TodayStatusKind.IN_PROGRESS -> colors.warningContainer to colors.warning
+        TodayStatusKind.NOT_LOGGED -> colors.elevatedSurface to colors.secondaryText
     }
 
     val statusLabel = when (item.status) {
@@ -375,166 +394,131 @@ private fun HabitItemCard(
         HabitStatus.ARCHIVED -> "Archived"
     }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(
-                            if (item.isAvoidance) {
-                                MaterialTheme.colorScheme.tertiaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.primaryContainer
-                            },
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = if (item.isAvoidance) MyOrbitIcons.Target else MyOrbitIcons.Flame,
-                        contentDescription = item.title,
-                        tint = if (item.isAvoidance) {
-                            MaterialTheme.colorScheme.tertiary
-                        } else {
-                            MaterialTheme.colorScheme.primary
-                        },
-                        modifier = Modifier.size(19.dp),
-                    )
-                }
+    val badgeColor = if (item.isAvoidance) {
+        colors.warning
+    } else {
+        OrbitCategoryColors.forCategory(item.category)
+    }
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
+    OrbitCard(contentPadding = PaddingValues(16.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            OrbitIconBadge(
+                icon = if (item.isAvoidance) MyOrbitIcons.Target else MyOrbitIcons.Flame,
+                tint = badgeColor,
+                contentDescription = item.title,
+                size = 42.dp,
+                iconSize = 20.dp,
+            )
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.primaryText,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "${item.category} · ${formatHabitTargetSummary(item)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.secondaryText,
+                )
+                if (item.description.isNotBlank()) {
                     Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface,
+                        text = item.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.mutedText,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
-                        text = "${item.category} · ${formatHabitTargetSummary(item)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (item.description.isNotBlank()) {
-                        Text(
-                            text = item.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(10.dp))
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                StatusPill(
-                    text = todayBadge.label,
-                    containerColor = todayContainer,
-                    contentColor = todayContent,
-                )
-                StatusPill(
-                    text = statusLabel,
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (item.isAvoidance) {
-                    StatusPill(
-                        text = "Avoidance",
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    )
-                }
-            }
-
-            if (!item.todayNote.isNullOrBlank()) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "Note: ${item.todayNote}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            Spacer(Modifier.height(10.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-            Spacer(Modifier.height(4.dp))
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = onLog) {
-                    Text(if (item.hasTodayLog) "Update log" else "Log today")
-                }
-                TextButton(onClick = onHistory) { Text("History") }
-                TextButton(onClick = onEdit) { Text("Edit") }
-                when (item.status) {
-                    HabitStatus.ACTIVE -> {
-                        TextButton(onClick = onPause) { Text("Pause") }
-                        TextButton(onClick = onArchive) { Text("Archive") }
-                    }
-                    HabitStatus.PAUSED -> {
-                        TextButton(onClick = onResume) { Text("Resume") }
-                        TextButton(onClick = onArchive) { Text("Archive") }
-                    }
-                    HabitStatus.ARCHIVED -> {
-                        TextButton(onClick = onResume) { Text("Resume") }
-                    }
-                }
-                TextButton(
-                    onClick = onRequestDelete,
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = MaterialTheme.colorScheme.error,
-                    ),
-                ) {
-                    Text("Delete")
                 }
             }
         }
-    }
-}
 
-@Composable
-private fun StatusPill(
-    text: String,
-    containerColor: androidx.compose.ui.graphics.Color,
-    contentColor: androidx.compose.ui.graphics.Color,
-) {
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = containerColor,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = contentColor,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-        )
+        Spacer(Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OrbitPill(
+                text = todayBadge.label,
+                containerColor = todayContainer,
+                contentColor = todayContent,
+            )
+            OrbitPill(
+                text = statusLabel,
+                containerColor = colors.elevatedSurface,
+                contentColor = colors.secondaryText,
+            )
+            if (item.isAvoidance) {
+                OrbitPill(
+                    text = "Avoidance",
+                    containerColor = colors.warningContainer,
+                    contentColor = colors.warning,
+                )
+            }
+        }
+
+        if (!item.todayNote.isNullOrBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Note: ${item.todayNote}",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.secondaryText,
+            )
+        }
+
+        Spacer(Modifier.height(10.dp))
+        HorizontalDivider(color = colors.divider)
+        Spacer(Modifier.height(2.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(
+                onClick = onLog,
+                colors = ButtonDefaults.textButtonColors(contentColor = colors.primaryAccent),
+            ) {
+                Text(if (item.hasTodayLog) "Update log" else "Log today")
+            }
+            TextButton(onClick = onHistory) { Text("History", color = colors.secondaryText) }
+            TextButton(onClick = onStatistics) { Text("Stats", color = colors.secondaryText) }
+            TextButton(onClick = onEdit) { Text("Edit", color = colors.secondaryText) }
+            when (item.status) {
+                HabitStatus.ACTIVE -> {
+                    TextButton(onClick = onPause) { Text("Pause", color = colors.secondaryText) }
+                    TextButton(onClick = onArchive) { Text("Archive", color = colors.secondaryText) }
+                }
+                HabitStatus.PAUSED -> {
+                    TextButton(onClick = onResume) { Text("Resume", color = colors.success) }
+                    TextButton(onClick = onArchive) { Text("Archive", color = colors.secondaryText) }
+                }
+                HabitStatus.ARCHIVED -> {
+                    TextButton(onClick = onResume) { Text("Resume", color = colors.success) }
+                }
+            }
+            TextButton(
+                onClick = onRequestDelete,
+                colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
+            ) {
+                Text("Delete")
+            }
+        }
     }
 }
 
@@ -544,11 +528,14 @@ private fun DeleteHabitConfirmationDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val colors = MyOrbitThemeTokens.colors
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(text = "Delete habit?")
-        },
+        containerColor = colors.cardBackground,
+        titleContentColor = colors.primaryText,
+        textContentColor = colors.secondaryText,
+        shape = MaterialTheme.shapes.extraLarge,
+        title = { Text(text = "Delete habit?") },
         text = {
             Text(
                 text = "Deleting \"$habitTitle\" will permanently remove it along with its associated schedule and completion history. This cannot be undone.",
@@ -557,15 +544,16 @@ private fun DeleteHabitConfirmationDialog(
         confirmButton = {
             TextButton(
                 onClick = onConfirm,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error,
-                ),
+                colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
             ) {
                 Text("Delete")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                colors = ButtonDefaults.textButtonColors(contentColor = colors.secondaryText),
+            ) {
                 Text("Cancel")
             }
         },

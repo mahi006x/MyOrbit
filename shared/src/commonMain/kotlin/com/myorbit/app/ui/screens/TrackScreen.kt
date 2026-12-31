@@ -1,24 +1,21 @@
 package com.myorbit.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -28,18 +25,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.myorbit.app.data.repository.HabitRepository
 import com.myorbit.app.ui.habits.HabitFormDialog
 import com.myorbit.app.ui.habits.HabitHistoryDialog
 import com.myorbit.app.ui.habits.HabitLogDialog
+import com.myorbit.app.ui.habits.HabitStatisticsDialog
 import com.myorbit.app.ui.habits.HabitViewModel
 import com.myorbit.app.ui.habits.HabitsSection
 import com.myorbit.app.ui.habits.model.HabitFormState
 import com.myorbit.app.ui.habits.model.HabitHistoryDialogState
 import com.myorbit.app.ui.habits.model.HabitLogDialogState
+import com.myorbit.app.ui.habits.model.HabitStatisticsDialogState
 import com.myorbit.app.ui.habits.model.HabitUiState
 import com.myorbit.app.ui.theme.MyOrbitIcons
+import com.myorbit.app.ui.theme.MyOrbitThemeTokens
+import com.myorbit.app.ui.theme.OrbitCard
+import com.myorbit.app.ui.theme.OrbitCategoryColors
+import com.myorbit.app.ui.theme.OrbitIconBadge
+import com.myorbit.app.ui.theme.OrbitPill
 import com.myorbit.app.util.currentTimeMillis
 
 @Composable
@@ -48,6 +53,7 @@ fun TrackScreen(
     habitRepository: HabitRepository? = null,
     modifier: Modifier = Modifier,
 ) {
+    val colors = MyOrbitThemeTokens.colors
     val viewModel = remember(habitRepository) {
         habitRepository?.let { repository ->
             HabitViewModel(habitRepository = repository)
@@ -88,6 +94,13 @@ fun TrackScreen(
         HabitHistoryDialogState()
     }
 
+    val statisticsDialogState = if (viewModel != null) {
+        val state by viewModel.statisticsDialogState.collectAsState()
+        state
+    } else {
+        HabitStatisticsDialogState()
+    }
+
     if (viewModel != null) {
         HabitLogDialog(
             state = logDialogState,
@@ -100,6 +113,11 @@ fun TrackScreen(
         HabitHistoryDialog(
             state = historyDialogState,
             onDismiss = viewModel::dismissHistoryDialog,
+        )
+        HabitStatisticsDialog(
+            state = statisticsDialogState,
+            onDismiss = viewModel::dismissStatisticsDialog,
+            onRetry = viewModel::retryStatistics,
         )
         HabitFormDialog(
             state = formState,
@@ -131,41 +149,34 @@ fun TrackScreen(
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 920.dp)
+                .widthIn(max = 980.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = if (isExpandedWidth) 28.dp else 16.dp)
-                .padding(top = 24.dp, bottom = 28.dp),
+                .padding(top = 20.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = MyOrbitIcons.Track,
-                        contentDescription = "Track",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
+                OrbitIconBadge(
+                    icon = MyOrbitIcons.Track,
+                    tint = colors.primaryAccent,
+                    contentDescription = "Track",
+                    size = 46.dp,
+                    iconSize = 23.dp,
+                )
                 Column {
                     Text(
                         text = "Track",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                        color = colors.primaryText,
                     )
                     Text(
                         text = "Habits, tasks, routines & focus timer",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.secondaryText,
                     )
                 }
             }
@@ -178,6 +189,7 @@ fun TrackScreen(
                 onAddHabit = { viewModel?.openCreateForm() },
                 onLogHabit = { item -> viewModel?.openLogDialog(item) },
                 onShowHistory = { item -> viewModel?.openHistoryDialog(item) },
+                onShowStatistics = { item -> viewModel?.openStatisticsDialog(item) },
                 onEditHabit = { id -> viewModel?.openEditForm(id) },
                 onPauseHabit = { id -> viewModel?.pauseHabit(id, updatedAt = currentTimeMillis()) },
                 onResumeHabit = { id -> viewModel?.resumeHabit(id, updatedAt = currentTimeMillis()) },
@@ -185,43 +197,36 @@ fun TrackScreen(
                 onDeleteHabit = { id -> viewModel?.deleteHabit(id) },
             )
 
-            // Preserve planned Tasks and Focus sections
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+            // Preserved Tasks & Focus planned modules
+            OrbitCard(contentPadding = PaddingValues(18.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                    ) {
-                        Text(
-                            text = "Coming in next phases",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        )
-                    }
                     Text(
                         text = "Tasks & Focus",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.primaryText,
                     )
-                    Spacer(Modifier.height(2.dp))
-                    PlannedTrackItem(
-                        title = "Tasks & Subtasks",
-                        description = "Priorities, time blocking, and daily execution lists.",
-                    )
-                    PlannedTrackItem(
-                        title = "Study & Focus Timer",
-                        description = "Pomodoro sessions, DSA roadmap, and subject tracking.",
+                    OrbitPill(
+                        text = "Coming soon",
+                        containerColor = colors.accentSubtle,
+                        contentColor = colors.primaryAccent,
                     )
                 }
+                Spacer(Modifier.height(12.dp))
+                PlannedTrackItem(
+                    title = "Tasks & Subtasks",
+                    description = "Priorities, time blocking, and daily execution lists.",
+                    accent = OrbitCategoryColors.Work,
+                )
+                Spacer(Modifier.height(8.dp))
+                PlannedTrackItem(
+                    title = "Study & Focus Timer",
+                    description = "Pomodoro sessions, DSA roadmap, and subject tracking.",
+                    accent = OrbitCategoryColors.Study,
+                )
             }
         }
     }
@@ -231,24 +236,36 @@ fun TrackScreen(
 private fun PlannedTrackItem(
     title: String,
     description: String,
+    accent: androidx.compose.ui.graphics.Color,
 ) {
-    Column(
+    val colors = MyOrbitThemeTokens.colors
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+            .clip(RoundedCornerShape(12.dp))
+            .background(colors.elevatedSurface)
             .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
+        OrbitIconBadge(
+            icon = if (title.startsWith("Tasks")) MyOrbitIcons.CheckSquare else MyOrbitIcons.Clock,
+            tint = accent,
+            contentDescription = title,
+            size = 36.dp,
+            iconSize = 18.dp,
         )
-        Text(
-            text = description,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.primaryText,
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.secondaryText,
+            )
+        }
     }
 }

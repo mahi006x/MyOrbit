@@ -31,8 +31,8 @@ import kotlinx.coroutines.delay
 fun App(
     dependencies: MyOrbitDependencies? = null,
 ) {
-    val systemDark = isSystemInDarkTheme()
-    var isDarkTheme by remember { mutableStateOf(systemDark) }
+    // Dark obsidian theme with magenta/pink accents is the default MyOrbit appearance.
+    var isDarkTheme by remember { mutableStateOf(true) }
     var selectedDestination by remember { mutableStateOf(MyOrbitDestination.Home) }
     var dashboardState by remember { mutableStateOf(HomeDashboardState()) }
     var dateTimeInfo by remember { mutableStateOf(getCurrentDateTimeInfo()) }
@@ -82,7 +82,11 @@ fun App(
                         )
                         MyOrbitDestination.Plan -> PlanScreen(isExpandedWidth = isExpandedWidth)
                         MyOrbitDestination.Insights -> InsightsScreen(isExpandedWidth = isExpandedWidth)
-                        MyOrbitDestination.More -> MoreScreen(isExpandedWidth = isExpandedWidth)
+                        MyOrbitDestination.More -> MoreScreen(
+                            isExpandedWidth = isExpandedWidth,
+                            isDarkTheme = isDarkTheme,
+                            onToggleTheme = { isDarkTheme = !isDarkTheme },
+                        )
                     }
                 }
             }

@@ -18,8 +18,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -39,6 +41,7 @@ import com.myorbit.app.data.model.HabitType
 import com.myorbit.app.ui.habits.model.AVAILABLE_HABIT_COLORS
 import com.myorbit.app.ui.habits.model.AVAILABLE_HABIT_ICONS
 import com.myorbit.app.ui.habits.model.HabitFormState
+import com.myorbit.app.ui.theme.MyOrbitThemeTokens
 
 private val WEEKDAY_OPTIONS = listOf(
     1 to "Mon",
@@ -75,18 +78,30 @@ fun HabitFormDialog(
 ) {
     if (!state.isVisible) return
 
+    val colors = MyOrbitThemeTokens.colors
+
     if (state.showDiscardConfirmation) {
         AlertDialog(
             onDismissRequest = onDismissDiscardConfirmation,
+            containerColor = colors.cardBackground,
+            titleContentColor = colors.primaryText,
+            textContentColor = colors.secondaryText,
+            shape = MaterialTheme.shapes.extraLarge,
             title = { Text("Discard changes?") },
             text = { Text("You have unsaved changes. Discard them and close the form?") },
             confirmButton = {
-                TextButton(onClick = onConfirmDiscard) {
-                    Text("Discard", color = MaterialTheme.colorScheme.error)
+                TextButton(
+                    onClick = onConfirmDiscard,
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
+                ) {
+                    Text("Discard")
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismissDiscardConfirmation) {
+                TextButton(
+                    onClick = onDismissDiscardConfirmation,
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.secondaryText),
+                ) {
                     Text("Keep editing")
                 }
             },
@@ -104,8 +119,7 @@ fun HabitFormDialog(
                 .widthIn(max = 560.dp)
                 .heightIn(max = 760.dp),
             shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            color = colors.cardBackground,
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 // Header
@@ -202,11 +216,27 @@ fun HabitFormDialog(
                             FilterChip(
                                 selected = !state.isAvoidance,
                                 onClick = { onAvoidanceChange(false) },
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                                border = null,
+                                colors = FilterChipDefaults.filterChipColors(
+                                    containerColor = colors.elevatedSurface,
+                                    labelColor = colors.secondaryText,
+                                    selectedContainerColor = colors.accentSubtle,
+                                    selectedLabelColor = colors.primaryAccent,
+                                ),
                                 label = { Text("Positive (Build)") },
                             )
                             FilterChip(
                                 selected = state.isAvoidance,
                                 onClick = { onAvoidanceChange(true) },
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                                border = null,
+                                colors = FilterChipDefaults.filterChipColors(
+                                    containerColor = colors.elevatedSurface,
+                                    labelColor = colors.secondaryText,
+                                    selectedContainerColor = colors.warningContainer,
+                                    selectedLabelColor = colors.warning,
+                                ),
                                 label = { Text("Avoidance (Quit/Limit)") },
                             )
                         }
@@ -220,6 +250,14 @@ fun HabitFormDialog(
                                 FilterChip(
                                     selected = state.type == habitType,
                                     onClick = { onTypeChange(habitType) },
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                                    border = null,
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        containerColor = colors.elevatedSurface,
+                                        labelColor = colors.secondaryText,
+                                        selectedContainerColor = colors.accentSubtle,
+                                        selectedLabelColor = colors.primaryAccent,
+                                    ),
                                     label = { Text(habitType.displayLabel()) },
                                 )
                             }
@@ -259,6 +297,14 @@ fun HabitFormDialog(
                                 FilterChip(
                                     selected = state.colorKey == key,
                                     onClick = { onColorKeyChange(key) },
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                                    border = null,
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        containerColor = colors.elevatedSurface,
+                                        labelColor = colors.secondaryText,
+                                        selectedContainerColor = colors.accentSubtle,
+                                        selectedLabelColor = colors.primaryAccent,
+                                    ),
                                     label = { Text(key.replaceFirstChar { it.uppercase() }) },
                                 )
                             }
@@ -273,6 +319,14 @@ fun HabitFormDialog(
                                 FilterChip(
                                     selected = state.iconKey == key,
                                     onClick = { onIconKeyChange(key) },
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                                    border = null,
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        containerColor = colors.elevatedSurface,
+                                        labelColor = colors.secondaryText,
+                                        selectedContainerColor = colors.accentSubtle,
+                                        selectedLabelColor = colors.primaryAccent,
+                                    ),
                                     label = { Text(key.replaceFirstChar { it.uppercase() }) },
                                 )
                             }
@@ -293,6 +347,14 @@ fun HabitFormDialog(
                                 FilterChip(
                                     selected = state.frequency == freq,
                                     onClick = { onFrequencyChange(freq) },
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                                    border = null,
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        containerColor = colors.elevatedSurface,
+                                        labelColor = colors.secondaryText,
+                                        selectedContainerColor = colors.accentSubtle,
+                                        selectedLabelColor = colors.primaryAccent,
+                                    ),
                                     label = { Text(freq.displayLabel()) },
                                 )
                             }
@@ -308,6 +370,14 @@ fun HabitFormDialog(
                                         FilterChip(
                                             selected = dayNum in state.daysOfWeek,
                                             onClick = { onToggleDayOfWeek(dayNum) },
+                                            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                                            border = null,
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                containerColor = colors.elevatedSurface,
+                                                labelColor = colors.secondaryText,
+                                                selectedContainerColor = colors.accentSubtle,
+                                                selectedLabelColor = colors.primaryAccent,
+                                            ),
                                             label = { Text(dayLabel) },
                                         )
                                     }
@@ -387,6 +457,7 @@ fun HabitFormDialog(
                     TextButton(
                         onClick = onRequestClose,
                         enabled = !state.isSaving,
+                        colors = ButtonDefaults.textButtonColors(contentColor = colors.secondaryText),
                     ) {
                         Text("Cancel")
                     }
@@ -394,6 +465,11 @@ fun HabitFormDialog(
                     Button(
                         onClick = onSave,
                         enabled = !state.isSaving && !state.isLoadingInitial,
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.primaryAccent,
+                            contentColor = colors.onAccent,
+                        ),
                     ) {
                         if (state.isSaving) {
                             CircularProgressIndicator(
