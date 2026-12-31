@@ -52,6 +52,7 @@ object CategoryVisuals {
         "orbit" to MyOrbitIcons.Orbit,
         "graduation" to MyOrbitIcons.GraduationCap,
         "flame" to MyOrbitIcons.Flame,
+        "search" to MyOrbitIcons.Search,
         "book" to MyOrbitIcons.Book,
         "wallet" to MyOrbitIcons.Wallet,
         "heart" to MyOrbitIcons.Heart,

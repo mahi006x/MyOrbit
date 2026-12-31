@@ -459,7 +459,7 @@ fun TodayHabitsSection(
                     contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
                 ) {
                     Text(
-                        text = "Manage habits in Track →",
+                        text = "Manage habits →",
                         style = MaterialTheme.typography.labelLarge,
                         color = colors.primaryAccent,
                     )

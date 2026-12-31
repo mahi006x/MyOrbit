@@ -331,8 +331,8 @@ fun CategoriesScreen(
                 Button(
                     onClick = { viewModel?.openNewCategoryDialog() },
                     modifier = Modifier
-                        .fillMaxWidth()
                         .widthIn(max = 520.dp)
+                        .fillMaxWidth()
                         .height(52.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
